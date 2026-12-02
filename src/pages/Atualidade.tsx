@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Camera, ImagePlus, Newspaper, Crown, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,7 +35,7 @@ const Atualidade = () => {
     return () => { if (previewUrl) URL.revokeObjectURL(previewUrl); };
   }, [previewUrl]);
 
-  const loadPosts = async () => {
+  const loadPosts = useCallback(async () => {
     setLoading(true);
     const { data, error } = await (supabase as any)
       .from("vip_news")
@@ -47,9 +47,9 @@ const Atualidade = () => {
       setPosts((data || []) as NewsPost[]);
     }
     setLoading(false);
-  };
+  }, []);
 
-  useEffect(() => { void loadPosts(); }, []);
+  useEffect(() => { void loadPosts(); }, [loadPosts]);
 
   useEffect(() => {
     let active = true;
