@@ -14,6 +14,51 @@ CREATE INDEX IF NOT EXISTS vip_news_created_at_idx
 
 ALTER TABLE public.vip_news ENABLE ROW LEVEL SECURITY;
 
+-- Honour the 30-day expiry when the current Cloud schema has that column.
+-- Older installations without expires_at retain their existing membership behaviour.
+CREATE OR REPLACE FUNCTION public.is_current_user_active_vip()
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  has_expiry boolean;
+  membership_active boolean;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN false;
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'vip_memberships'
+      AND column_name = 'expires_at'
+  ) INTO has_expiry;
+
+  IF has_expiry THEN
+    EXECUTE
+      'SELECT EXISTS (
+         SELECT 1 FROM public.vip_memberships
+         WHERE user_id = $1 AND expires_at > now()
+       )'
+      INTO membership_active
+      USING auth.uid();
+    RETURN COALESCE(membership_active, false);
+  END IF;
+
+  RETURN EXISTS (
+    SELECT 1 FROM public.vip_memberships
+    WHERE user_id = auth.uid()
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.is_current_user_active_vip() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_current_user_active_vip() TO authenticated;
+
 DROP POLICY IF EXISTS "Anyone can read VIP news" ON public.vip_news;
 CREATE POLICY "Anyone can read VIP news"
   ON public.vip_news FOR SELECT
@@ -26,10 +71,7 @@ CREATE POLICY "VIP members can publish news"
   TO authenticated
   WITH CHECK (
     author_id = auth.uid()
-    AND EXISTS (
-      SELECT 1 FROM public.vip_memberships vm
-      WHERE vm.user_id = auth.uid()
-    )
+    AND public.is_current_user_active_vip()
   );
 
 GRANT SELECT ON public.vip_news TO anon, authenticated;
