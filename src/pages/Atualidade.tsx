@@ -58,11 +58,21 @@ const Atualidade = () => {
       setCheckingVip(true);
       const { data, error } = await (supabase as any)
         .from("vip_memberships")
-        .select("user_id")
+        .select("expires_at")
         .eq("user_id", session.user.id)
         .maybeSingle();
       if (active) {
-        setIsVip(!error && !!data);
+        if (!error) {
+          setIsVip(!!data && (!data.expires_at || new Date(data.expires_at) > new Date()));
+        } else {
+          // Compatibilidade com instalações antigas sem a coluna expires_at.
+          const fallback = await (supabase as any)
+            .from("vip_memberships")
+            .select("user_id")
+            .eq("user_id", session.user.id)
+            .maybeSingle();
+          if (active) setIsVip(!!fallback.data);
+        }
         setCheckingVip(false);
       }
     };
