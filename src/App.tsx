@@ -18,6 +18,7 @@ import BottomNav from "./components/BottomNav";
 import SiteMusicPlayer from "./components/SiteMusicPlayer";
 import Profile from "./pages/Profile";
 import Roleta from "./pages/Roleta";
+import Atualidade from "./pages/Atualidade";
 import Correio from "./pages/Correio";
 import SendVb from "./pages/SendVb";
 import P2P from "./pages/P2P";
@@ -87,6 +88,7 @@ const App = () => (
               <Route path="/settings" element={<Settings />} />
               <Route path="/perfil" element={<Profile />} />
               <Route path="/roleta" element={<Roleta />} />
+              <Route path="/atualidade" element={<Atualidade />} />
               <Route path="/correio" element={<Correio />} />
               <Route path="/send-vb" element={<SendVb />} />
               <Route path="/p2p" element={<P2P />} />
