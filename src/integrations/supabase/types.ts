@@ -517,6 +517,7 @@ export type Database = {
           gallery: NonNullable<Json>
           id: string
           image_url: string | null
+          maintenance: boolean
           name: string
           option_prices: NonNullable<Json>
           options_enabled: boolean
@@ -540,6 +541,7 @@ export type Database = {
           gallery?: NonNullable<Json>
           id?: string
           image_url?: string | null
+          maintenance?: boolean
           name: string
           option_prices?: NonNullable<Json>
           options_enabled?: boolean
@@ -562,6 +564,7 @@ export type Database = {
           gallery?: NonNullable<Json>
           id?: string
           image_url?: string | null
+          maintenance?: boolean
           name?: string
           option_prices?: NonNullable<Json>
           options_enabled?: boolean

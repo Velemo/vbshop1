@@ -88,6 +88,7 @@ const ProductDetail = () => {
   const vbPrice = Math.round(price / 85 * 100) / 100;
   const vipVbPrice = applyVipDiscount(vbPrice, isVip, !!(product as any).vip_discount);
   const finalVb = Math.round(vipVbPrice * (100 - pct)) / 100;
+  const maint = !!product.maintenance;
   const soldOut = optionsEnabled ? (!needQ && optionLeft < 1) : product.stock < 1;
   const avgRating = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : 0;
 
@@ -157,7 +158,8 @@ const ProductDetail = () => {
         <div className="grid md:grid-cols-2 gap-6 min-w-0">
           <div className="min-w-0 space-y-3">
             <div className="relative w-full aspect-square bg-muted rounded-lg overflow-hidden grid place-items-center">
-              {activeImg ? isVideo(activeImg) ? <video key={activeImg} src={activeImg} controls playsInline preload="metadata" className="block w-full h-full object-contain" /> : <img src={activeImg} alt={product.name} className="block w-full h-full object-contain"/> : null}
+              {activeImg ? isVideo(activeImg) ? <video key={activeImg} src={activeImg} controls playsInline preload="metadata" className={`block w-full h-full object-contain${maint || soldOut ? " grayscale" : ""}`} /> : <img src={activeImg} alt={product.name} className={`block w-full h-full object-contain${maint || soldOut ? " grayscale" : ""}`}/> : null}
+              {maint && <span className="absolute inset-0 grid place-items-center pointer-events-none"><span className="px-4 py-1.5 rounded-md bg-black/70 text-white font-display font-bold uppercase tracking-wide">Manutenção</span></span>}
               <button onClick={toggleWish}
                 className="absolute top-3 right-3 p-2.5 rounded-full bg-background/90 backdrop-blur shadow">
                 <Heart size={18} className={inWishlist ? "fill-destructive text-destructive" : ""}/>
@@ -207,8 +209,8 @@ const ProductDetail = () => {
                 </div>
               )}
               {pct > 0 && <p className="text-xs text-primary">Desconto de {pct}% aplicado</p>}
-              <Button className="w-full" disabled={purchasing || soldOut || vbPrice <= 0} onClick={buyWithVb}>
-                {purchasing ? "A pagar..." : soldOut ? "Esgotado" : `Pagar com vb$ · ${formatVb(finalVb)}`}
+              <Button className="w-full" disabled={purchasing || maint || soldOut || vbPrice <= 0} onClick={buyWithVb}>
+                {purchasing ? "A pagar..." : maint ? "Em manutenção" : soldOut ? "Esgotado" : `Pagar com vb$ · ${formatVb(finalVb)}`}
               </Button>
             </div>
 

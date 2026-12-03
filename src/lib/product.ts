@@ -15,6 +15,7 @@ export type Product = {
   created_at: string;
   updated_at: string;
   featured_rank?: number | null;
+  maintenance?: boolean;
 };
 
 export const activePrice = (p: Pick<Product, "price" | "promo_price" | "promo_ends_at">) => {

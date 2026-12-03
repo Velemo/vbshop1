@@ -16,16 +16,23 @@ const ProductCard = ({ product, inWishlist, onToggleWishlist }: Props) => {
   const vipOn = isVip && !!product.vip_discount;
   const vb = Math.round(price / 85 * 100) / 100;
   const vipVb = applyVipDiscount(vb, isVip, product.vip_discount);
+  const maint = !!product.maintenance;
+  const gray = maint || product.stock < 1 ? " grayscale" : "";
   const vipMt = Math.round(price * 0.7);
   return (
     <div className="group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all">
       <Link to={`/product/${product.id}`} className="block relative aspect-square bg-muted overflow-hidden">
         {product.image_url ? (
-          isVideo(product.image_url) ? <video src={product.image_url} muted playsInline preload="metadata" className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" /> :
+          isVideo(product.image_url) ? <video src={product.image_url} muted playsInline preload="metadata" className={`w-full h-full object-contain${gray} group-hover:scale-105 transition-transform duration-500`} /> :
           <img src={product.image_url} alt={product.name} loading="lazy"
-               className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"/>
+               className={`w-full h-full object-contain${gray} group-hover:scale-105 transition-transform duration-500`}/>
         ) : (
           <div className="w-full h-full grid place-items-center text-muted-foreground text-xs">sem imagem</div>
+        )}
+        {maint && (
+          <span className="absolute inset-0 grid place-items-center pointer-events-none">
+            <span className="px-3 py-1 rounded-md bg-black/70 text-white text-sm font-display font-bold uppercase tracking-wide">Manutenção</span>
+          </span>
         )}
         {promo && (
           <span className="absolute top-2 left-2 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-destructive text-destructive-foreground">

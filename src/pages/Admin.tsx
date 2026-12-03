@@ -53,6 +53,7 @@ type ProductForm = {
   stock: string;
   seller_whatsapp: string;
   allow_discount?: boolean;
+  maintenance?: boolean;
   vip_discount?: boolean;
   require_question?: boolean;
   buyer_question?: string;
@@ -407,7 +408,7 @@ const Admin = () => {
         gallery: Array.isArray(p.gallery) ? p.gallery : [],
         price: String(p.price), promo_price: p.promo_price != null ? String(p.promo_price) : "",
         promo_ends_at: p.promo_ends_at ? p.promo_ends_at.slice(0, 16) : "",
-        stock: String(p.stock), seller_whatsapp: p.seller_whatsapp, allow_discount: !!(p as any).allow_discount, vip_discount: !!(p as any).vip_discount, require_question: !!(p as any).require_question, buyer_question: (p as any).buyer_question || "",
+        stock: String(p.stock), seller_whatsapp: p.seller_whatsapp, allow_discount: !!(p as any).allow_discount, maintenance: !!(p as any).maintenance, vip_discount: !!(p as any).vip_discount, require_question: !!(p as any).require_question, buyer_question: (p as any).buyer_question || "",
         options_enabled: !!(p as any).options_enabled,
         option_prices: Array.isArray((p as any).option_prices) ? (p as any).option_prices.map((v: any) => v == null ? "" : String(v)) : [],
         deliveries: (data || []).map(d => ({ ...d, content_link: d.content_link || "", media_url: d.media_url || "" })),
@@ -445,6 +446,7 @@ const Admin = () => {
       stock: parseInt(editing.stock) || 0,
       seller_whatsapp: editing.seller_whatsapp.trim(),
       allow_discount: !!editing.allow_discount,
+      maintenance: !!editing.maintenance,
       vip_discount: !!editing.vip_discount,
       require_question: !!editing.require_question && !!editing.buyer_question?.trim(),
       buyer_question: editing.buyer_question?.trim() || null,
@@ -548,7 +550,7 @@ const Admin = () => {
                   {p.image_url ? isVideo(p.image_url) ? <video src={p.image_url} className="w-14 h-14 rounded-lg object-contain" muted preload="metadata"/> : <img src={p.image_url} className="w-14 h-14 rounded-lg object-cover"/> : <div className="w-14 h-14 rounded-lg bg-muted grid place-items-center"><ImageIcon size={18} className="text-muted-foreground"/></div>}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{p.name}</p>
-                    <p className="text-xs text-muted-foreground">{formatMt(Number(p.price))} · Estoque {p.stock} · Entregas livres {available[p.id] || 0}</p>
+                    <p className="text-xs text-muted-foreground">{formatMt(Number(p.price))} · Estoque {p.stock}{(p as any).maintenance ? " · Em manutenção" : ""} · Entregas livres {available[p.id] || 0}</p>
                     {p.stock > 0 && !available[p.id] && <p className="text-xs text-destructive">Sem conteúdos para entrega em vb$</p>}
                   </div>
                   <select aria-label={`Destaque de ${p.name}`} value={p.featured_rank || ""} onChange={e => void setFeatured(p, e.target.value ? Number(e.target.value) : null)} className="p-1.5 border border-border rounded-md bg-background text-xs">
@@ -845,9 +847,6 @@ const Admin = () => {
 
 
       {/* Editor modal */}
-          <button type="button" onClick={() => setMusicPanelOpen(true)} aria-label="Música do site" title="Música do site" className="fixed bottom-24 right-4 z-40 grid size-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-xl ring-2 ring-background hover:scale-105 transition">
-            <Music size={23} />
-          </button>
           {musicPanelOpen && <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-3" onClick={() => setMusicPanelOpen(false)}>
             <section role="dialog" aria-modal="true" aria-label="Música global do site" onClick={e => e.stopPropagation()} className="w-full max-w-md rounded-2xl border border-border bg-background p-5 shadow-2xl space-y-4">
               <div className="flex items-center justify-between"><h2 className="font-semibold text-lg flex items-center gap-2"><Music size={20}/> Música do Site</h2><button onClick={() => setMusicPanelOpen(false)} aria-label="Fechar"><X size={20}/></button></div>
@@ -902,6 +901,10 @@ const Admin = () => {
                 {["MODs", "Jogos", "Eletrónicos", "Pro Digital", "Mais"].map(category => <option key={category} value={category}>{category}</option>)}
               </select>
             </div>
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input type="checkbox" checked={!!editing.maintenance} onChange={e => setEditing({ ...editing, maintenance: e.target.checked })} />
+              Em manutenção (indisponível)
+            </label>
             <label className="flex items-center gap-2 text-sm font-medium">
               <input type="checkbox" checked={!!editing.allow_discount} onChange={e => setEditing({ ...editing, allow_discount: e.target.checked })} />
               Aceitar código de desconto
