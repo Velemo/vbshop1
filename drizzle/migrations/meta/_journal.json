@@ -120,6 +120,13 @@
       "when": 1794185740421,
       "tag": "0016_profile_name_fifteen_day_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796316564993,
+      "tag": "0017_vip_news_likes_comments",
+      "breakpoints": true
     }
   ]
 }

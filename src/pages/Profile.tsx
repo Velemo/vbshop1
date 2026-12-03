@@ -209,6 +209,7 @@ const Profile = () => {
               SELO VIP em todo o site✔️
               <br />Desconto VIP de 30% nos produtos marcados✔️
               <br />Vendas P2P exclusivas para membros✔️
+              <br />Publicar notícias na Atualidade✔️
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
               {isVip && vipExpires

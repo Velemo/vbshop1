@@ -12,6 +12,7 @@ import RouletteAdmin from "@/components/admin/RouletteAdmin";
 import AdminHome, { type AdminTab } from "@/components/admin/AdminHome";
 import SiteWalletAdmin from "@/components/admin/SiteWalletAdmin";
 import ReferralAdmin from "@/components/admin/ReferralAdmin";
+import NewsModeration from "@/components/admin/NewsModeration";
 import { filterAndSortUsers, type AdminUser, type UserSort } from "@/lib/admin-users";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
@@ -669,6 +670,7 @@ const Admin = () => {
             </button>
           </div>
         )}
+        {tab === "ad" && <NewsModeration />}
         {tab === "roleta" && (
           <div className="space-y-3">
             <RouletteAdmin onReset={loadSlots} />

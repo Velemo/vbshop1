@@ -14,4 +14,4 @@
 - Resolve transfer recipients through an authenticated exact-public-ID RPC exposing only the recipient ID and name, because profiles are owner-only.
 - Keep initial ADM navigation in a function grid and its operational views intact; persist appearance independently from animation mode in the shared settings provider.
 - Route referral linking, first-deposit bonuses and withdrawals through the existing protected RPCs; expose shared referral panels in Profile and ADM without client-side balance mutations.
-- Guard displayed-name changes with a server-managed profile timestamp and database trigger; client edit dialogs show the same cooldown without being the source of enforcement.
+- Guard displayed-name changes with a server-managed profile timestamp and database trigger; client edit dialogs show the same cooldown without being the source of enforcement.- VIP news (vip_news, news_likes, news_comments): publishing gated by is_vip in RLS, author/counters set by triggers so clients cannot forge names or like counts; ADM moderates from the Anúncios tab via admin delete policy.

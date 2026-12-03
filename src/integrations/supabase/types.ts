@@ -127,6 +127,72 @@ export type Database = {
         }
         Relationships: []
       }
+      news_comments: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          news_id: string
+          user_avatar_url: string | null
+          user_id: string
+          user_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          news_id: string
+          user_avatar_url?: string | null
+          user_id?: string
+          user_name?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          news_id?: string
+          user_avatar_url?: string | null
+          user_id?: string
+          user_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "news_comments_news_id_fkey"
+            columns: ["news_id"]
+            isOneToOne: false
+            referencedRelation: "vip_news"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      news_likes: {
+        Row: {
+          created_at: string
+          news_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          news_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          news_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "news_likes_news_id_fkey"
+            columns: ["news_id"]
+            isOneToOne: false
+            referencedRelation: "vip_news"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           body: string
@@ -1079,6 +1145,46 @@ export type Database = {
           expires_at?: string
           id?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      vip_news: {
+        Row: {
+          author_avatar_url: string | null
+          author_id: string
+          author_name: string
+          comments_count: number
+          content: string
+          created_at: string
+          id: string
+          likes_count: number
+          media_type: string
+          media_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_avatar_url?: string | null
+          author_id?: string
+          author_name?: string
+          comments_count?: number
+          content?: string
+          created_at?: string
+          id?: string
+          likes_count?: number
+          media_type?: string
+          media_url?: string | null
+        }
+        Update: {
+          author_avatar_url?: string | null
+          author_id?: string
+          author_name?: string
+          comments_count?: number
+          content?: string
+          created_at?: string
+          id?: string
+          likes_count?: number
+          media_type?: string
+          media_url?: string | null
         }
         Relationships: []
       }
