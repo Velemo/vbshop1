@@ -1,12 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Camera, ImagePlus, Newspaper, Crown, Loader2, Heart, MessageCircle, Send, Trash2, X } from "lucide-react";
+import { Camera, Heart, MessageCircle, Send, Trash2, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { useIsVip } from "@/hooks/useIsVip";
-import { uploadWithProgress } from "@/lib/upload";
 import VipBadge from "@/components/VipBadge";
 import NewsMedia from "@/components/news/NewsMedia";
 import NewsText from "@/components/news/NewsText";
@@ -18,8 +16,6 @@ type NewsPost = {
 };
 type Comment = { id: string; user_id: string; user_name: string; user_avatar_url: string | null; body: string; created_at: string };
 
-const MAX_IMAGE = 10 * 1024 * 1024;
-const MAX_VIDEO = 50 * 1024 * 1024;
 const fmt = (v: string) => new Date(v).toLocaleString("pt-MZ", { dateStyle: "medium", timeStyle: "short" });
 
 const Avatar = ({ url, name, size = "size-10" }: { url: string | null; name: string; size?: string }) => url
@@ -83,22 +79,10 @@ const Comments = ({ post, onCount }: { post: NewsPost; onCount: (d: number) => v
 
 const Atualidade = () => {
   const { session, isAdmin } = useAuth();
-  const isVip = useIsVip();
-  const fileInput = useRef<HTMLInputElement>(null);
   const [posts, setPosts] = useState<NewsPost[]>([]);
   const [liked, setLiked] = useState<Set<string>>(new Set());
   const [openComments, setOpenComments] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
-  const [content, setContent] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState("");
-  const [progress, setProgress] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!file) { setPreview(""); return; }
-    const u = URL.createObjectURL(file); setPreview(u);
-    return () => URL.revokeObjectURL(u);
-  }, [file]);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from("vip_news").select("*").order("created_at", { ascending: false });
@@ -113,36 +97,6 @@ const Atualidade = () => {
     supabase.from("news_likes").select("news_id").eq("user_id", session.user.id)
       .then(({ data }) => setLiked(new Set((data || []).map((r: any) => r.news_id))));
   }, [session?.user.id]);
-
-  const choose = (f?: File) => {
-    if (!f) return;
-    const video = f.type.startsWith("video/");
-    if (!video && !f.type.startsWith("image/")) { toast.error("Escolhe uma imagem ou um vídeo."); return; }
-    if (f.size > (video ? MAX_VIDEO : MAX_IMAGE)) { toast.error(video ? "O vídeo deve ter no máximo 50 MB." : "A imagem deve ter no máximo 10 MB."); return; }
-    setFile(f);
-  };
-  const clearFile = () => { setFile(null); if (fileInput.current) fileInput.current.value = ""; };
-
-  const publish = async () => {
-    if (!session || !isVip) { toast.error("A publicação é exclusiva para membros VIP."); return; }
-    const text = content.trim();
-    if (!text && !file) { toast.error("Escreve um texto ou adiciona uma foto/vídeo."); return; }
-    let media_url: string | null = null;
-    let media_type = "none";
-    if (file) {
-      setProgress(0);
-      const r = await uploadWithProgress("avatars", file, setProgress, `${session.user.id}/news`);
-      if (r.error || !r.url) { setProgress(null); toast.error(r.error || "Falha no envio."); return; }
-      media_url = r.url; media_type = file.type.startsWith("video/") ? "video" : "image";
-    }
-    setProgress(p => p ?? 100);
-    const { error } = await supabase.from("vip_news").insert({ content: text, media_url, media_type } as any);
-    setProgress(null);
-    if (error) { toast.error(error.message || "Não foi possível publicar."); return; }
-    setContent(""); clearFile();
-    toast.success("Notícia publicada!");
-    void load();
-  };
 
   const toggleLike = async (p: NewsPost) => {
     if (!session) { toast.error("Entra na tua conta para curtir."); return; }
@@ -163,51 +117,9 @@ const Atualidade = () => {
   };
 
   const toggleComments = (id: string) => setOpenComments(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const busy = progress !== null;
 
   return (
     <main className="mx-auto min-h-full w-full max-w-2xl px-4 pb-8 pt-5">
-      <header className="mb-5 flex items-center gap-3">
-        <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Newspaper size={23} /></div>
-        <div>
-          <h1 className="font-display text-xl font-bold">Atualidade</h1>
-          <p className="text-sm text-muted-foreground">Notícias e novidades da comunidade MARCHA vb</p>
-        </div>
-      </header>
-
-      {session && isVip ? (
-        <section className="mb-6 rounded-2xl border border-primary/30 bg-card p-4">
-          <div className="mb-3 flex items-center gap-2 font-semibold"><Crown size={18} className="text-amber-500" /> Publicar notícia <VipBadge /></div>
-          <textarea value={content} onChange={e => setContent(e.target.value.slice(0, 5000))} placeholder="Escreve a tua notícia..." rows={4} maxLength={5000}
-            className="w-full resize-y rounded-xl border border-border bg-background p-3 text-sm outline-none focus:ring-2 focus:ring-primary" />
-          <div className="mt-1 text-right text-xs text-muted-foreground">{content.length}/5000</div>
-          <input ref={fileInput} type="file" accept="image/*,video/*" className="hidden" onChange={e => choose(e.target.files?.[0])} />
-          {preview && file ? (
-            <div className="relative mt-3 overflow-hidden rounded-xl">
-              <NewsMedia url={preview} type={file.type.startsWith("video/") ? "video" : "image"} />
-              <button type="button" onClick={clearFile} disabled={busy} aria-label="Remover mídia" className="absolute right-2 top-2 rounded-full bg-background/90 p-1.5"><X size={16} /></button>
-            </div>
-          ) : (
-            <button type="button" onClick={() => fileInput.current?.click()} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground hover:border-primary hover:text-primary">
-              <ImagePlus size={19} /> Adicionar foto ou vídeo curto
-            </button>
-          )}
-          {busy && (
-            <div className="mt-3">
-              <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} /></div>
-              <p className="mt-1 text-xs text-muted-foreground">A carregar... {progress}%</p>
-            </div>
-          )}
-          <Button className="mt-4 w-full" onClick={publish} disabled={busy || (!content.trim() && !file)}>
-            {busy ? <><Loader2 size={16} className="mr-2 animate-spin" /> A publicar...</> : "Publicar notícia"}
-          </Button>
-        </section>
-      ) : (
-        <p className="mb-5 rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">
-          Todos podem ver, curtir e comentar as notícias. A publicação é exclusiva para membros VIP.
-        </p>
-      )}
-
       <section aria-label="Notícias publicadas" className="space-y-4">
         {loading ? <div className="py-12 text-center text-sm text-muted-foreground">A carregar notícias...</div>
           : posts.length === 0 ? (

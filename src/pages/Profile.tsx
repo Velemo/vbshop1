@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Heart, Settings, UserRound, Camera, Send, ArrowLeftRight, Crown, TrendingUp, Music, MessageSquareText, MessageCircle, ChevronDown, ChevronUp, Pencil } from "lucide-react";
+import { Newspaper, Heart, Settings, UserRound, Camera, Send, ArrowLeftRight, Crown, TrendingUp, Music, MessageSquareText, MessageCircle, ChevronDown, ChevronUp, Pencil } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { nextProfileNameChange } from "@/lib/profile-name";
 import { useAuth } from "@/contexts/AuthContext";
@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useWallet, formatVb } from "@/hooks/useWallet";
 import { toast } from "sonner";
 import VipBadge from "@/components/VipBadge";
+import PublishNewsDialog from "@/components/news/PublishNewsDialog";
 import { InstallAppTile, NotificationsTile } from "@/components/ProfileAppActions";
 import { ReferralRewardsTile } from "@/components/ReferralRewards";
 
@@ -26,6 +27,7 @@ const Profile = () => {
   const [nameChangedAt, setNameChangedAt] = useState<string | null>(null);
   const [editingName, setEditingName] = useState(false);
   const [showMore, setShowMore] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
   const nameLock = nextProfileNameChange(nameChangedAt);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [isVip, setIsVip] = useState(false);
@@ -163,7 +165,7 @@ const Profile = () => {
               <Button onClick={redeem}>Recarregar</Button>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className={`grid gap-2 ${isVip ? "grid-cols-4" : "grid-cols-3"}`}>
             <Link to="/send-vb" className="flex min-w-0 flex-col items-center justify-start gap-2 rounded-xl px-1 py-4 text-center text-xs font-medium hover:bg-muted hover:text-primary sm:text-sm">
               <Send size={28} strokeWidth={1.8} />
               <span className="leading-tight">Enviar vb$</span>
@@ -173,6 +175,13 @@ const Profile = () => {
               <span className="leading-tight">P2P — Comprar vb$</span>
             </Link>
             <NotificationsTile userId={session.user.id} />
+            {isVip && (
+              <button type="button" onClick={() => setPublishOpen(true)} className="flex min-w-0 flex-col items-center justify-start gap-2 rounded-xl px-1 py-4 text-center text-xs font-medium hover:bg-muted hover:text-primary sm:text-sm">
+                <Newspaper size={28} strokeWidth={1.8} className="text-amber-500" />
+                <span className="leading-tight">Publicar notícia</span>
+              </button>
+            )}
+            {isVip && <PublishNewsDialog open={publishOpen} onOpenChange={setPublishOpen} userId={session.user.id} />}
           </div>
           <Button variant="ghost" className="w-full justify-between border-y border-border py-6" aria-expanded={showMore} aria-controls="profile-more-options" onClick={() => { setShowMore(v => !v); setShowVipDetails(false); }}><span>{showMore ? "Recolher opções" : "Ver mais opções"}</span>{showMore ? <ChevronUp size={18} /> : <ChevronDown size={18} />}</Button>
           {showMore && <div id="profile-more-options" className="grid grid-cols-3 gap-2">
