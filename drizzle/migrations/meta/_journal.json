@@ -127,6 +127,13 @@
       "when": 1796316564993,
       "tag": "0017_vip_news_likes_comments",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796317836280,
+      "tag": "0018_featured_products_mail_delete_content_expiry",
+      "breakpoints": true
     }
   ]
 }

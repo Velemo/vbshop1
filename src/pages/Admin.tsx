@@ -186,6 +186,18 @@ const Admin = () => {
     loadAd();
   };
 
+  const [productSearch, setProductSearch] = useState("");
+  const setFeatured = async (p: Product, rank: number | null) => {
+    if (rank) {
+      const holder = products.find(x => x.featured_rank === rank && x.id !== p.id);
+      if (holder) { const { error } = await supabase.from("products").update({ featured_rank: null } as any).eq("id", holder.id); if (error) { toast.error(error.message); return; } }
+    }
+    const { error } = await supabase.from("products").update({ featured_rank: rank } as any).eq("id", p.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success(rank ? `Produto fixado no Top ${rank}` : "Destaque removido");
+    loadProducts();
+  };
+
   const loadProducts = async () => {
     const { data } = await supabase.from("products").select("*").order("created_at", { ascending: false });
     setProducts((data as Product[]) || []);
@@ -492,9 +504,11 @@ const Admin = () => {
   const updateDelivery = (index: number, changes: Partial<Delivery>) => setEditing(current => current ? ({ ...current, deliveries: current.deliveries.map((d, i) => i === index ? { ...d, ...changes } : d) }) : current);
   const removeDelivery = async (index: number) => {
     const delivery = editing?.deliveries[index];
-    if (!delivery || delivery.delivered_at) return;
+    if (!delivery) return;
+    if (delivery.delivered_at && !confirm("Apagar este conteúdo já entregue? O comprador mantém a cópia no Correio.")) return;
     if (delivery.delivery_order) {
-      const { error } = await supabase.from("product_contents").delete().eq("delivery_order", delivery.delivery_order).is("delivered_at", null);
+      const q = supabase.from("product_contents").delete().eq("delivery_order", delivery.delivery_order);
+      const { error } = await (delivery.delivered_at ? q.not("delivered_at", "is", null) : q.is("delivered_at", null));
       if (error) { toast.error(error.message); return; }
     }
     setEditing(current => current ? { ...current, deliveries: current.deliveries.filter((_, i) => i !== index) } : current);
@@ -522,13 +536,14 @@ const Admin = () => {
         {tab === "products" && (
           <>
             <div className="flex justify-between items-center mb-4">
-              <p className="text-sm text-muted-foreground">{products.length} produto(s)</p>
+              <p className="text-sm text-muted-foreground">{products.length} produto(s) · Destaques {products.filter(p => p.featured_rank).length}/3</p>
               <button onClick={() => startEdit()} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold">
                 <Plus size={16}/> Novo
               </button>
             </div>
+            <input type="search" value={productSearch} onChange={e => setProductSearch(e.target.value)} placeholder="Pesquisar produto pelo nome" aria-label="Pesquisar produto pelo nome" className="mb-3 w-full p-2.5 border border-border rounded-lg bg-background text-sm" />
             <div className="space-y-2">
-              {products.map(p => (
+              {[...products].filter(p => p.name.toLowerCase().includes(productSearch.trim().toLowerCase())).sort((a, b) => (a.featured_rank || 9) - (b.featured_rank || 9)).map(p => (
                 <div key={p.id} className="bg-card border border-border rounded-xl p-3 flex gap-3 items-center">
                   {p.image_url ? isVideo(p.image_url) ? <video src={p.image_url} className="w-14 h-14 rounded-lg object-contain" muted preload="metadata"/> : <img src={p.image_url} className="w-14 h-14 rounded-lg object-cover"/> : <div className="w-14 h-14 rounded-lg bg-muted grid place-items-center"><ImageIcon size={18} className="text-muted-foreground"/></div>}
                   <div className="flex-1 min-w-0">
@@ -536,6 +551,10 @@ const Admin = () => {
                     <p className="text-xs text-muted-foreground">{formatMt(Number(p.price))} · Estoque {p.stock} · Entregas livres {available[p.id] || 0}</p>
                     {p.stock > 0 && !available[p.id] && <p className="text-xs text-destructive">Sem conteúdos para entrega em vb$</p>}
                   </div>
+                  <select aria-label={`Destaque de ${p.name}`} value={p.featured_rank || ""} onChange={e => void setFeatured(p, e.target.value ? Number(e.target.value) : null)} className="p-1.5 border border-border rounded-md bg-background text-xs">
+                    <option value="">Sem destaque</option>
+                    {[1, 2, 3].map(r => <option key={r} value={r}>Top {r}</option>)}
+                  </select>
                   <button onClick={() => startEdit(p)} className="p-2 rounded-lg hover:bg-secondary"><Pencil size={14}/></button>
                   <button onClick={() => remove(p.id)} className="p-2 rounded-lg hover:bg-destructive/10 text-destructive"><Trash2 size={14}/></button>
                 </div>
@@ -954,7 +973,7 @@ const Admin = () => {
               {editing.deliveries.map((d, i) => ({ d, i })).sort((a, b) => Number(!!a.d.delivered_at) - Number(!!b.d.delivered_at)).map(({ d, i }) => (
                 <div key={d.delivery_order || `new-${i}`} className={`border-b border-border pb-3 space-y-2 ${d.delivered_at ? "opacity-70" : ""}`}>
                   <div className="flex justify-between items-center text-sm font-medium"><span>Entrega {i + 1} {d.delivered_at ? <span className="ml-1 inline-flex items-center rounded-full bg-primary/15 text-primary px-2 py-0.5 text-xs font-semibold">Entregue ✔️</span> : "· disponível"}</span>
-                    {!d.delivered_at && <Button type="button" size="icon" variant="ghost" aria-label={`Remover entrega ${i + 1}`} onClick={() => removeDelivery(i)}><Trash2 size={15}/></Button>}
+                    {<Button type="button" size="icon" variant="ghost" aria-label={`Remover entrega ${i + 1}`} onClick={() => removeDelivery(i)}><Trash2 size={15}/></Button>}
                   </div>
                   {editing.options_enabled && (
                     <select aria-label={`Opção da entrega ${i + 1}`} disabled={!!d.delivered_at} value={d.option_index ?? 0} onChange={e => updateDelivery(i, { option_index: Number(e.target.value) })} className="w-full p-2 border border-border rounded-md bg-background text-sm">

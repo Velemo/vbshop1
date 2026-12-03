@@ -513,6 +513,7 @@ export type Database = {
           category: string
           created_at: string
           description: string
+          featured_rank: number | null
           gallery: NonNullable<Json>
           id: string
           image_url: string | null
@@ -535,6 +536,7 @@ export type Database = {
           category?: string
           created_at?: string
           description?: string
+          featured_rank?: number | null
           gallery?: NonNullable<Json>
           id?: string
           image_url?: string | null
@@ -556,6 +558,7 @@ export type Database = {
           category?: string
           created_at?: string
           description?: string
+          featured_rank?: number | null
           gallery?: NonNullable<Json>
           id?: string
           image_url?: string | null
@@ -1420,6 +1423,10 @@ export type Database = {
           available: number
           option_index: number
         }[]
+      }
+      purge_old_delivered_contents: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       redeem_code: { Args: { _code: string }; Returns: number }
       referral_dashboard: { Args: Record<PropertyKey, never>; Returns: Json }

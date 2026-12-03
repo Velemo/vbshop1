@@ -27,7 +27,8 @@ const Index = () => {
           const j = Math.floor(Math.random() * (i + 1));
           [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
         }
-        setProducts(shuffled);
+        const featured = shuffled.filter((p: any) => p.featured_rank).sort((a: any, b: any) => a.featured_rank - b.featured_rank);
+        setProducts([...featured, ...shuffled.filter((p: any) => !p.featured_rank)]);
         setLoading(false);
       });
   }, []);

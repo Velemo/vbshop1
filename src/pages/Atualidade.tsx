@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Camera, Heart, MessageCircle, Send, Trash2, X } from "lucide-react";
+import { Camera, Heart, MessageCircle, Search, Send, Trash2, X } from "lucide-react";
+import { filterNews } from "@/lib/news-search";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -83,6 +84,8 @@ const Atualidade = () => {
   const [liked, setLiked] = useState<Set<string>>(new Set());
   const [openComments, setOpenComments] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const shown = filterNews(posts, search);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from("vip_news").select("*").order("created_at", { ascending: false });
@@ -120,7 +123,12 @@ const Atualidade = () => {
 
   return (
     <main className="mx-auto min-h-full w-full max-w-2xl px-4 pb-8 pt-5">
+      <div className="relative mb-4">
+        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Pesquisar notícia ou nome do autor" aria-label="Pesquisar notícias" className="w-full rounded-full border border-border bg-card py-2.5 pl-9 pr-4 text-sm" />
+      </div>
       <section aria-label="Notícias publicadas" className="space-y-4">
+        {!loading && posts.length > 0 && search.trim() && shown.length === 0 ? <div className="py-12 text-center text-sm text-muted-foreground">Nenhuma notícia encontrada para "{search.trim()}".</div> : null}
         {loading ? <div className="py-12 text-center text-sm text-muted-foreground">A carregar notícias...</div>
           : posts.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border py-12 text-center">
@@ -128,7 +136,7 @@ const Atualidade = () => {
               <p className="font-medium">Ainda não há notícias</p>
               <p className="mt-1 text-sm text-muted-foreground">As novidades publicadas pelos membros VIP aparecerão aqui.</p>
             </div>
-          ) : posts.map(p => (
+          ) : shown.map(p => (
             <article key={p.id} className="overflow-hidden rounded-2xl border border-border bg-card">
               <div className="flex items-center gap-3 p-3">
                 <Avatar url={p.author_avatar_url} name={p.author_name} />
