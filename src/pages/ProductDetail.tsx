@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, Heart, MessageCircle, Star, Trash2 } from "lucide-react";
+import { ArrowLeft, Share2, Heart, MessageCircle, Star, Trash2 } from "lucide-react";
 import { Product, activePrice, applyVipDiscount, formatMt, whatsappLink } from "@/lib/product";
 import { toast } from "sonner";
 import { isVideo } from "@/lib/media";
+import { shareLink, productShareUrl } from "@/lib/share";
 import { useWallet, formatVb } from "@/hooks/useWallet";
 import { Button } from "@/components/ui/button";
 
@@ -150,7 +151,8 @@ const ProductDetail = () => {
       <header className="sticky top-0 z-20 bg-background/85 backdrop-blur border-b border-border">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
           <Link to="/" className="p-2 -ml-2 rounded-lg hover:bg-secondary"><ArrowLeft size={18}/></Link>
-          <p className="font-display font-semibold truncate">{product.name}</p>
+          <p className="font-display font-semibold truncate flex-1">{product.name}</p>
+          <button type="button" onClick={() => shareLink(productShareUrl(product.id), product.name)} aria-label="Compartilhar produto" className="p-2 -mr-2 rounded-lg hover:bg-secondary"><Share2 size={18}/></button>
         </div>
       </header>
 

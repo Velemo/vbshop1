@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Camera, Heart, MessageCircle, Search, Send, Trash2, X } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { shareLink, newsShareUrl } from "@/lib/share";
+import { Camera, Heart, MessageCircle, Search, Send, Share2, Trash2, X } from "lucide-react";
 import { filterNews } from "@/lib/news-search";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -85,7 +86,15 @@ const Atualidade = () => {
   const [openComments, setOpenComments] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [params] = useSearchParams();
+  const target = params.get("noticia");
   const shown = filterNews(posts, search);
+  useEffect(() => {
+    if (!target || loading) return;
+    const el = document.getElementById(`noticia-${target}`);
+    if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("ring-2", "ring-primary"); }
+    else if (posts.length) toast.error("Esta notícia já não está disponível.");
+  }, [target, loading, posts.length]);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from("vip_news").select("*").order("created_at", { ascending: false });
@@ -137,7 +146,7 @@ const Atualidade = () => {
               <p className="mt-1 text-sm text-muted-foreground">As novidades publicadas pelos membros VIP aparecerão aqui.</p>
             </div>
           ) : shown.map(p => (
-            <article key={p.id} className="overflow-hidden rounded-2xl border border-border bg-card">
+            <article key={p.id} id={`noticia-${p.id}`} className="overflow-hidden rounded-2xl border border-border bg-card">
               <div className="flex items-center gap-3 p-3">
                 <Avatar url={p.author_avatar_url} name={p.author_name} />
                 <div className="min-w-0 flex-1">
@@ -157,6 +166,9 @@ const Atualidade = () => {
                 </button>
                 <button onClick={() => toggleComments(p.id)} aria-label="Comentários" className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
                   <MessageCircle size={22} /> {p.comments_count}
+                </button>
+                <button onClick={() => shareLink(newsShareUrl(p.id), `Notícia de ${p.author_name}`)} aria-label="Compartilhar notícia" className="ml-auto flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+                  <Share2 size={20} /> Compartilhar
                 </button>
               </div>
               {openComments.has(p.id) && (
