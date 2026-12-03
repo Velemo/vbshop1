@@ -11,6 +11,9 @@ const cors = {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   try {
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: ok } = await db.rpc("verify_push_dispatch", { _token: req.headers.get("x-dispatch-secret") ?? "" });
+    if (ok !== true) return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: cors });
     const { id } = await req.json().catch(() => ({}));
     if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) {
       return new Response(JSON.stringify({ error: "invalid id" }), { status: 400, headers: cors });
@@ -19,7 +22,6 @@ Deno.serve(async (req) => {
     if (!pub || !priv) throw new Error("VAPID keys not configured");
     webpush.setVapidDetails("mailto:campionatovbtvff@gmail.com", pub, priv);
 
-    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     // claim atomically so it is never sent twice
     const { data: n } = await db.from("notifications").update({ sent_at: new Date().toISOString() })
       .eq("id", id).is("sent_at", null).select("*").maybeSingle();
@@ -41,6 +43,6 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ sent }), { headers: { ...cors, "Content-Type": "application/json" } });
   } catch (e) {
     console.error(e);
-    return new Response(JSON.stringify({ error: (e as Error).message }), { status: 500, headers: cors });
+    return new Response(JSON.stringify({ error: "internal error" }), { status: 500, headers: cors });
   }
 });

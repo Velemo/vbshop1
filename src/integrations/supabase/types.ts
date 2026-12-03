@@ -1441,6 +1441,7 @@ export type Database = {
         Returns: Json
       }
       spin_roulette: { Args: Record<PropertyKey, never>; Returns: number }
+      verify_push_dispatch: { Args: { _token: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "user"

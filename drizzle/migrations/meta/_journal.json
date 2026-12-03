@@ -134,6 +134,13 @@
       "when": 1796317836280,
       "tag": "0018_featured_products_mail_delete_content_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796318152572,
+      "tag": "0019_secure_push_dispatch",
+      "breakpoints": true
     }
   ]
 }
