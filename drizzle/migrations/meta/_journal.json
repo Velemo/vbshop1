@@ -148,6 +148,13 @@
       "when": 1796318215984,
       "tag": "0020_restrict_settings_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796318281933,
+      "tag": "0021_admin_only_settings_reads",
+      "breakpoints": true
     }
   ]
 }

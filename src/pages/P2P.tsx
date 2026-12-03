@@ -243,7 +243,7 @@ export default function P2P() {
     const [{ data, error }, current, settings, online] = await Promise.all([
       supabase.from("p2p_offers").select("*").order("created_at", { ascending: false }),
       session ? supabase.from("p2p_orders").select("id").eq("buyer_id", session.user.id).in("status", [...ACTIVE_P2P_STATUSES]).maybeSingle() : Promise.resolve({ data: null, error: null }),
-      (supabase as any).from("p2p_settings").select("min_buy_vb,min_price_per_vb").eq("id", 1).maybeSingle(),
+      (supabase as any).rpc("p2p_public_settings").maybeSingle(),
       (supabase as any).rpc("p2p_online_sellers"),
     ]);
     if (error || current.error) { setLoading(false); toast.error("Não foi possível atualizar os pedidos P2P."); return; }

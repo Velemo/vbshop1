@@ -1403,6 +1403,13 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      p2p_public_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          min_buy_vb: number
+          min_price_per_vb: number
+        }[]
+      }
       p2p_purchase_status: { Args: Record<PropertyKey, never>; Returns: Json }
       p2p_reject_order: { Args: { _order_id: string }; Returns: undefined }
       p2p_report_dispute: {
