@@ -141,6 +141,13 @@
       "when": 1796318152572,
       "tag": "0019_secure_push_dispatch",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796318215984,
+      "tag": "0020_restrict_settings_reads",
+      "breakpoints": true
     }
   ]
 }
