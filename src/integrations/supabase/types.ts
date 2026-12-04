@@ -408,6 +408,7 @@ export type Database = {
           delivery_order: number
           media_url: string | null
           option_index: number | null
+          order_key: string
           product_id: string
           updated_at: string
         }
@@ -421,6 +422,7 @@ export type Database = {
           delivery_order?: never
           media_url?: string | null
           option_index?: number | null
+          order_key?: string
           product_id: string
           updated_at?: string
         }
@@ -433,6 +435,7 @@ export type Database = {
           delivery_order?: never
           media_url?: string | null
           option_index?: number | null
+          order_key?: string
           product_id?: string
           updated_at?: string
         }
@@ -450,13 +453,17 @@ export type Database = {
         Row: {
           buyer_answer: string | null
           buyer_question: string | null
+          confirmed_at: string | null
+          confirmed_by: string | null
           content_link: string | null
           content_order: number
           content_text: string
           created_at: string
+          delivery_status: string
           id: string
           media_url: string | null
           option_index: number | null
+          order_key: string
           paid_vb: number
           product_id: string | null
           product_name: string
@@ -467,13 +474,17 @@ export type Database = {
         Insert: {
           buyer_answer?: string | null
           buyer_question?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
           content_link?: string | null
           content_order: number
           content_text?: string
           created_at?: string
+          delivery_status?: string
           id?: string
           media_url?: string | null
           option_index?: number | null
+          order_key?: string
           paid_vb: number
           product_id?: string | null
           product_name: string
@@ -483,13 +494,17 @@ export type Database = {
         Update: {
           buyer_answer?: string | null
           buyer_question?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
           content_link?: string | null
           content_order?: number
           content_text?: string
           created_at?: string
+          delivery_status?: string
           id?: string
           media_url?: string | null
           option_index?: number | null
+          order_key?: string
           paid_vb?: number
           product_id?: string | null
           product_name?: string
@@ -1268,6 +1283,10 @@ export type Database = {
           vip: boolean
         }[]
       }
+      admin_confirm_product_delivery: {
+        Args: { _id: string; _link?: string; _media?: string; _text: string }
+        Returns: undefined
+      }
       admin_generate_site_recharge: {
         Args: { _amount: number; _expires_at?: string }
         Returns: string
@@ -1283,6 +1302,26 @@ export type Database = {
           is_banned: boolean
           is_vip: boolean
           tickets: number
+          user_code: string
+          user_id: string
+        }[]
+      }
+      admin_product_orders: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          buyer_answer: string
+          buyer_question: string
+          confirmed_at: string
+          content_link: string
+          content_text: string
+          created_at: string
+          delivery_status: string
+          display_name: string
+          email: string
+          id: string
+          media_url: string
+          paid_vb: number
+          product_name: string
           user_code: string
           user_id: string
         }[]
@@ -1309,6 +1348,17 @@ export type Database = {
           user_id: string
           wins_total: number
         }[]
+      }
+      admin_save_product_content: {
+        Args: {
+          _link?: string
+          _media?: string
+          _option?: number
+          _order_key: string
+          _product_id: string
+          _text: string
+        }
+        Returns: number
       }
       admin_site_wallet_summary: {
         Args: Record<PropertyKey, never>

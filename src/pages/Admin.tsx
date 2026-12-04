@@ -13,6 +13,8 @@ import AdminHome, { type AdminTab } from "@/components/admin/AdminHome";
 import SiteWalletAdmin from "@/components/admin/SiteWalletAdmin";
 import ReferralAdmin from "@/components/admin/ReferralAdmin";
 import NewsModeration from "@/components/admin/NewsModeration";
+import ProductOrdersAdmin from "@/components/admin/ProductOrdersAdmin";
+import { newDeliveryKey } from "@/lib/product-delivery";
 import { filterAndSortUsers, type AdminUser, type UserSort } from "@/lib/admin-users";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
@@ -24,8 +26,8 @@ type PrizeContent = { position: number; prize_text: string; prize_link: string; 
 type Rule = { position: number; enabled: boolean; mode: "percent" | "goal" | "eligible"; weight: number; goal_spins: number; goal_counter: number; min_user_spins: number; deliveries_total: number; deliveries_done: number; eligible_active: boolean; discount_percent: number | null; discount_days: number | null };
 const defaultRule = (position: number): Rule => ({ position, enabled: true, mode: "percent", weight: 10, goal_spins: 50, goal_counter: 0, min_user_spins: 0, deliveries_total: 1, deliveries_done: 0, eligible_active: false, discount_percent: null, discount_days: null });
 type Code = { id: string; code: string; amount: number; redeemed_by: string | null; created_at: string };
-type Delivery = { delivery_order?: number; product_id?: string; content_text: string; content_link: string; media_url: string; delivered_at?: string | null; option_index?: number | null };
-const blankDelivery = (option_index: number | null = null): Delivery => ({ content_text: "", content_link: "", media_url: "", option_index });
+type Delivery = { order_key: string; delivery_order?: number; product_id?: string; content_text: string; content_link: string; media_url: string; delivered_at?: string | null; option_index?: number | null };
+const blankDelivery = (option_index: number | null = null): Delivery => ({ order_key: newDeliveryKey(), content_text: "", content_link: "", media_url: "", option_index });
 
 type AdForm = {
   id?: string;
@@ -400,7 +402,7 @@ const Admin = () => {
 
   const startEdit = async (p?: Product) => {
     if (p) {
-      const { data, error } = await supabase.from("product_contents").select("delivery_order,product_id,content_text,content_link,media_url,delivered_at,option_index").eq("product_id", p.id).order("delivery_order");
+      const { data, error } = await supabase.from("product_contents").select("order_key,delivery_order,product_id,content_text,content_link,media_url,delivered_at,option_index").eq("product_id", p.id).order("delivery_order");
       if (error) { toast.error("Não foi possível carregar os conteúdos"); return; }
       setEditing({
         id: p.id, name: p.name, description: p.description, category: (p as any).category || "Mais",
@@ -457,13 +459,17 @@ const Admin = () => {
       ? await supabase.from("products").update(payload as any).eq("id", editing.id).select("id").single()
       : await supabase.from("products").insert(payload as any).select("id").single();
     if (result.error || !result.data) { toast.error("Erro: " + (result.error?.message || "Produto indisponível")); setSavingProduct(false); return; }
+    const productId = result.data.id;
+    setEditing(current => current ? { ...current, id: productId } : current);
     const pending = editing.deliveries.filter(d => !d.delivered_at);
     for (const d of pending) {
-      const row = { product_id: result.data.id, content_text: d.content_text.trim(), content_link: d.content_link.trim() || null, media_url: d.media_url || null, option_index: editing.options_enabled ? d.option_index ?? 0 : null };
-      const { error } = d.delivery_order
-        ? await supabase.from("product_contents").update(row).eq("delivery_order", d.delivery_order).is("delivered_at", null)
-        : await supabase.from("product_contents").insert(row);
+      const { data: deliveryOrder, error } = await supabase.rpc("admin_save_product_content", {
+        _order_key: d.order_key, _product_id: productId, _text: d.content_text.trim(),
+        _link: d.content_link.trim() || null, _media: d.media_url || null,
+        _option: editing.options_enabled ? d.option_index ?? 0 : null,
+      });
       if (error) { toast.error("Produto guardado, mas falhou uma entrega: " + error.message); setSavingProduct(false); loadProducts(); return; }
+      if (deliveryOrder !== null) setEditing(current => current ? { ...current, deliveries: current.deliveries.map(item => item.order_key === d.order_key ? { ...item, delivery_order: deliveryOrder } : item) } : current);
     }
     setSavingProduct(false);
     toast.success("Produto salvo");
@@ -535,6 +541,7 @@ const Admin = () => {
         {!tab && <AdminHome onSelect={setTab} onMusic={() => setMusicPanelOpen(true)} />}
         {tab === "wallet" && <SiteWalletAdmin />}
         {tab === "referrals" && <ReferralAdmin />}
+        {tab === "orders" && <ProductOrdersAdmin />}
         {tab === "products" && (
           <>
             <div className="flex justify-between items-center mb-4">

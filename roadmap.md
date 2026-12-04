@@ -17,3 +17,9 @@
 - [ ] Let ADM add multiple private text/link/media deliveries per product and see depleted inventory.
 - [ ] Keep every page's main content separate from bottom navigation.
 - [ ] External database switch is blocked by this project's existing Cloud connection; never expose supplied secret in browser code.
+
+## Pedido atual
+- [x] Corrigir chaves únicas e guardar conteúdos sem duplicação; duas gravações autenticadas mantêm uma linha atualizada.
+- [x] Adicionar Fila de pedidos ADM com respostas e confirmação de entrega.
+- [x] Verificar regras e interfaces alteradas: 3 testes, painel autenticado mobile/desktop, janela de confirmação e conversa.
+- [ ] Verificar compra e confirmação final de uma entrega real; bloqueado para não gastar saldo nem concluir pedidos existentes sem autorização.

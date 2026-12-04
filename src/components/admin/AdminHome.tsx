@@ -2,9 +2,10 @@ import { ArrowLeftRight, BarChart3, CircleDollarSign, Dices, Gift, Image, Messag
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 
-export type AdminTab = "products" | "users" | "visits" | "ad" | "roleta" | "codes" | "p2p" | "wallet" | "referrals";
+export type AdminTab = "products" | "users" | "visits" | "ad" | "roleta" | "codes" | "p2p" | "wallet" | "referrals" | "orders";
 export const adminFunctions = [
   { id: "products", label: "Produtos", icon: Package },
+  { id: "orders", label: "Fila de pedidos", icon: MessageSquareText },
   { id: "roleta", label: "Roleta", icon: Dices },
   { id: "ad", label: "Anúncios", icon: Image },
   { id: "users", label: "Utilizadores", icon: Users },

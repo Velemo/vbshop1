@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, BadgeCheck, Send, ShieldAlert } from "lucide-react";
 import VipBadge from "@/components/VipBadge";
 import { Button } from "@/components/ui/button";
@@ -357,6 +357,8 @@ function ChatView({ userId, adminView, title, vip, avatar, onBack }: { userId: s
 }
 
 function AdminInbox() {
+  const [params, setParams] = useSearchParams();
+  const requestedUser = params.get("user");
   const [threads, setThreads] = useState<Thread[]>([]);
   const [disputes, setDisputes] = useState<Order[]>([]);
   const [sel, setSel] = useState<Thread | null>(null);
@@ -371,6 +373,11 @@ function AdminInbox() {
     setDisputes(d.data || []);
   }, []);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!requestedUser) return;
+    const thread = threads.find(t => t.user_id === requestedUser);
+    if (thread) { setSel(thread); setParams({}, { replace: true }); }
+  }, [threads, requestedUser, setParams]);
   useEffect(() => {
     const ch = supabase.channel(`admin-inbox-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, () => { void load(); })
