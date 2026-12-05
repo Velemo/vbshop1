@@ -9,6 +9,7 @@ import { isVideo } from "@/lib/media";
 import { shareLink, productShareUrl } from "@/lib/share";
 import { useWallet, formatVb } from "@/hooks/useWallet";
 import { Button } from "@/components/ui/button";
+import { mediaUnavailable, optionMedia, optionName } from "@/lib/product-options";
 
 type Review = { id: string; user_id: string; rating: number; comment: string; created_at: string };
 
@@ -29,6 +30,7 @@ const ProductDetail = () => {
   const navigate = useNavigate();
   const [product, setProduct] = useState<Product | null>(null);
   const [activeImg, setActiveImg] = useState<string | null>(null);
+  const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [discountCode, setDiscountCode] = useState("");
   const [answer, setAnswer] = useState("");
   const [askOpen, setAskOpen] = useState(false);
@@ -56,6 +58,7 @@ const ProductDetail = () => {
       setOptionStock(map);
     }
     setActiveImg(p.image_url || (Array.isArray(p.gallery) ? p.gallery.find((image): image is string => typeof image === "string" && !!image) : null) || null);
+    setActiveMediaIndex(p.image_url ? 0 : 1);
     const { data: rv } = await supabase.from("reviews").select("*").eq("product_id", id).order("created_at", { ascending: false });
     setReviews((rv as Review[]) || []);
     if (session) {
@@ -75,11 +78,11 @@ const ProductDetail = () => {
 
   if (!product) return <div className="min-h-screen grid place-items-center"><div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-full"/></div>;
 
-  const gallery: string[] = Array.isArray(product.gallery) ? product.gallery.filter((image): image is string => typeof image === "string" && !!image) : [];
-  const allImages = [product.image_url, ...gallery].filter((image): image is string => typeof image === "string" && !!image);
+  const gallery = optionMedia(product.gallery);
+  const allImages = [{ url: product.image_url, option: null }, ...gallery.map((url, option) => ({ url, option }))];
   const optionsEnabled = !!(product as any).options_enabled;
   const optionPrices: number[] = Array.isArray((product as any).option_prices) ? (product as any).option_prices.map(Number) : [];
-  const selectedOption = optionsEnabled ? Math.max(0, allImages.indexOf(activeImg || "")) : null;
+  const selectedOption = optionsEnabled && activeMediaIndex > 0 ? activeMediaIndex - 1 : null;
   const optionLeft = selectedOption != null ? optionStock[selectedOption] || 0 : 0;
   const base = activePrice(product);
   const price = selectedOption != null ? optionPrices[selectedOption] ?? 0 : base.price;
@@ -90,7 +93,9 @@ const ProductDetail = () => {
   const vipVbPrice = applyVipDiscount(vbPrice, isVip, !!(product as any).vip_discount);
   const finalVb = Math.round(vipVbPrice * (100 - pct)) / 100;
   const maint = !!product.maintenance;
-  const soldOut = optionsEnabled ? (!needQ && optionLeft < 1) : product.stock < 1;
+  const soldOut = optionsEnabled ? selectedOption !== null && optionLeft < 1 : product.stock < 1;
+  const grayscale = mediaUnavailable(maint, optionsEnabled, selectedOption, product.stock, optionStock);
+  const coverSelected = optionsEnabled && selectedOption === null;
   const avgRating = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : 0;
 
   const applyCode = async () => {
@@ -101,6 +106,7 @@ const ProductDetail = () => {
   };
 
   const buyWithVb = async () => {
+    if (coverSelected || maint || soldOut) return;
     if (!session) { navigate("/auth"); return; }
     if (purchasing) return;
     if (needQ && !answer.trim()) { setAskOpen(true); return; }
@@ -160,8 +166,8 @@ const ProductDetail = () => {
         <div className="grid md:grid-cols-2 gap-6 min-w-0">
           <div className="min-w-0 space-y-3">
             <div className="relative w-full aspect-square bg-muted rounded-lg overflow-hidden grid place-items-center">
-              {activeImg ? isVideo(activeImg) ? <video key={activeImg} src={activeImg} controls playsInline preload="metadata" className={`block w-full h-full object-contain${maint || soldOut ? " grayscale" : ""}`} /> : <img src={activeImg} alt={product.name} className={`block w-full h-full object-contain${maint || soldOut ? " grayscale" : ""}`}/> : null}
-              {maint && <span className="absolute inset-0 grid place-items-center pointer-events-none"><span className="px-4 py-1.5 rounded-md bg-black/70 text-white font-display font-bold uppercase tracking-wide">Manutenção</span></span>}
+              {activeImg ? isVideo(activeImg) ? <video key={activeImg} src={activeImg} controls playsInline preload="metadata" className={`block w-full h-full object-contain${grayscale ? " grayscale" : ""}`} /> : <img src={activeImg} alt={product.name} className={`block w-full h-full object-contain${grayscale ? " grayscale" : ""}`}/> : null}
+              {maint && <span className="absolute inset-0 grid place-items-center pointer-events-none"><span className="px-4 py-1.5 rounded-md bg-background/90 text-foreground font-display font-bold uppercase tracking-wide">Manutenção</span></span>}
               <button onClick={toggleWish}
                 className="absolute top-3 right-3 p-2.5 rounded-full bg-background/90 backdrop-blur shadow">
                 <Heart size={18} className={inWishlist ? "fill-destructive text-destructive" : ""}/>
@@ -169,11 +175,15 @@ const ProductDetail = () => {
             </div>
             {allImages.length > 1 && (
               <div className="flex w-full max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-2" aria-label="Imagens do produto">
-                {allImages.map((img, i) => (
-                  <button key={i} onClick={() => setActiveImg(img)} aria-label={`Ver imagem ${i + 1} de ${allImages.length}`} aria-pressed={activeImg === img}
-                    className={`shrink-0 w-16 h-16 rounded-md overflow-hidden border-2 bg-muted ${activeImg===img?"border-primary":"border-transparent"}`}>
-                    {isVideo(img) ? <span className="relative block size-full"><video src={img} muted preload="metadata" className="size-full object-contain" /><span className="absolute inset-0 grid place-items-center text-xs font-bold bg-background/30">▶</span></span> : <img src={img} alt="" loading="lazy" className="w-full h-full object-contain"/>}
-                  </button>
+                {allImages.map(({ url: img, option }, i) => img && (
+                  <Button key={i} variant="ghost" onClick={() => { setActiveImg(img); setActiveMediaIndex(i); }} aria-label={optionsEnabled ? option === null ? "Ver capa" : `Ver ${optionName(product.option_names, option)}` : `Ver imagem ${i + 1}`} aria-pressed={activeMediaIndex === i}
+                    className="shrink-0 w-20 h-auto p-0 flex-col gap-1 justify-start whitespace-normal">
+                    <span className={`relative block size-20 rounded-md overflow-hidden border-2 bg-muted ${activeMediaIndex === i ? "border-primary" : "border-transparent"}`}>
+                      {isVideo(img) ? <video src={img} muted preload="metadata" className={`size-full object-contain${mediaUnavailable(maint, optionsEnabled, option, product.stock, optionStock) ? " grayscale" : ""}`} /> : <img src={img} alt="" loading="lazy" className={`size-full object-contain${mediaUnavailable(maint, optionsEnabled, option, product.stock, optionStock) ? " grayscale" : ""}`}/>}
+                      {maint && <span className="absolute inset-0 grid place-items-center bg-background/70 text-[9px] font-semibold">Manutenção</span>}
+                    </span>
+                    {optionsEnabled && <span className="w-full text-xs leading-tight break-words">{option === null ? "Capa" : optionName(product.option_names, option)}</span>}
+                  </Button>
                 ))}
               </div>
             )}
@@ -190,20 +200,20 @@ const ProductDetail = () => {
               )}
             </div>
 
-             <div className="flex flex-wrap items-baseline gap-3">
+              {!coverSelected && <div className="flex flex-wrap items-baseline gap-3">
               <span className="text-3xl font-display font-bold">{formatMt(price)}</span>
               {promo && <span className="text-base text-muted-foreground line-through">{formatMt(original)}</span>}
-            </div>
+            </div>}
 
             <p className="text-sm text-muted-foreground">
-              {optionsEnabled ? `Opção ${(selectedOption ?? 0) + 1} · ${optionLeft > 0 ? `${optionLeft} disponíveis` : "Esgotada"} — toque nas imagens para escolher` : product.stock > 0 ? `${product.stock} disponíveis` : "Esgotado"}
+              {optionsEnabled ? coverSelected ? "Capa" : `${optionName(product.option_names, selectedOption ?? 0)} · ${optionLeft > 0 ? `${optionLeft} disponíveis` : "Esgotada"}` : product.stock > 0 ? `${product.stock} disponíveis` : "Esgotado"}
             </p>
 
             <div className="space-y-2">
-              <p className="text-sm">{formatVb(finalVb)} {(pct > 0 || vipVbPrice < vbPrice) && <span className="line-through text-muted-foreground">{formatVb(vbPrice)}</span>} <span className="text-muted-foreground">· 1 vb$ = 85 Mt</span></p>
-              {isVip && (product as any).vip_discount && <p className="text-xs font-medium text-amber-600">Selo VIP · 30% de desconto aplicado</p>}
+              {!coverSelected && <p className="text-sm">{formatVb(finalVb)} {(pct > 0 || vipVbPrice < vbPrice) && <span className="line-through text-muted-foreground">{formatVb(vbPrice)}</span>} <span className="text-muted-foreground">· 1 vb$ = 85 Mt</span></p>}
+              {!coverSelected && isVip && (product as any).vip_discount && <p className="text-xs font-medium text-amber-600">Selo VIP · 30% de desconto aplicado</p>}
               {session && <p className="text-xs text-muted-foreground">Saldo: {formatVb(balance)}</p>}
-              {(product as any).allow_discount && session && (
+              {!coverSelected && (product as any).allow_discount && session && (
                 <div className="flex gap-2">
                   <input value={discountCode} onChange={e => { setDiscountCode(e.target.value.toUpperCase()); setPct(0); }} maxLength={40} placeholder="Código de desconto"
                     className="flex-1 min-w-0 rounded-lg border border-border bg-background p-2 text-sm" />
@@ -211,8 +221,8 @@ const ProductDetail = () => {
                 </div>
               )}
               {pct > 0 && <p className="text-xs text-primary">Desconto de {pct}% aplicado</p>}
-              <Button className="w-full" disabled={purchasing || maint || soldOut || vbPrice <= 0} onClick={buyWithVb}>
-                {purchasing ? "A pagar..." : maint ? "Em manutenção" : soldOut ? "Esgotado" : `Pagar com vb$ · ${formatVb(finalVb)}`}
+              <Button className="w-full" disabled={purchasing || maint || coverSelected || soldOut || vbPrice <= 0} onClick={buyWithVb}>
+                {purchasing ? "A pagar..." : maint ? "Em manutenção" : coverSelected ? "Escolha uma opção" : soldOut ? "Esgotado" : `Pagar com vb$ · ${formatVb(finalVb)}`}
               </Button>
             </div>
 

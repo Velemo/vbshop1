@@ -19,6 +19,8 @@
 - [ ] External database switch is blocked by this project's existing Cloud connection; never expose supplied secret in browser code.
 
 ## Pedido atual
+- [ ] Separar capa sem preço, nomes de opções editáveis e entregas agrupadas por opção.
+- [ ] Aplicar manutenção a todas as imagens e esgotamento apenas à opção sem conteúdos; verificar regras e utilização.
 - [x] Corrigir chaves únicas e guardar conteúdos sem duplicação; duas gravações autenticadas mantêm uma linha atualizada.
 - [x] Adicionar Fila de pedidos ADM com respostas e confirmação de entrega.
 - [x] Verificar regras e interfaces alteradas: 3 testes, painel autenticado mobile/desktop, janela de confirmação e conversa.

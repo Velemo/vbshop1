@@ -3,6 +3,7 @@ import { Heart } from "lucide-react";
 import { Product, activePrice, formatMt, applyVipDiscount } from "@/lib/product";
 import { useIsVip } from "@/hooks/useIsVip";
 import { isVideo } from "@/lib/media";
+import { displayedProductPrice } from "@/lib/product-options";
 
 type Props = {
   product: Product;
@@ -11,13 +12,13 @@ type Props = {
 };
 
 const ProductCard = ({ product, inWishlist, onToggleWishlist }: Props) => {
-  const { price, promo, original } = activePrice(product);
+  const { price, promo, original } = activePrice(displayedProductPrice(product));
   const isVip = useIsVip();
   const vipOn = isVip && !!product.vip_discount;
   const vb = Math.round(price / 85 * 100) / 100;
   const vipVb = applyVipDiscount(vb, isVip, product.vip_discount);
   const maint = !!product.maintenance;
-  const gray = maint || product.stock < 1 ? " grayscale" : "";
+  const gray = maint || (!product.options_enabled && product.stock < 1) ? " grayscale" : "";
   const vipMt = Math.round(price * 0.7);
   return (
     <div className="group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all">
@@ -31,7 +32,7 @@ const ProductCard = ({ product, inWishlist, onToggleWishlist }: Props) => {
         )}
         {maint && (
           <span className="absolute inset-0 grid place-items-center pointer-events-none">
-            <span className="px-3 py-1 rounded-md bg-black/70 text-white text-sm font-display font-bold uppercase tracking-wide">Manutenção</span>
+            <span className="px-3 py-1 rounded-md bg-background/90 text-foreground text-sm font-display font-bold uppercase tracking-wide">Manutenção</span>
           </span>
         )}
         {promo && (

@@ -1,4 +1,5 @@
 # Project architecture
+- Treat product image_url as a non-purchasable cover and gallery indexes as purchase options; keep prices, editable names and private deliveries aligned by gallery index so cover selection cannot charge a buyer. Preserve historical indexes when migrating existing options.
 - Save private product content through an admin RPC with stable UUID upsert keys and delivered-row guards; manual purchases use unique negative sequence numbers so no delivery snapshot or treasury credit is overwritten. Confirm product delivery through an admin-only transactional RPC over existing mail and chat records.
 - Enforce one active P2P order per buyer with a database uniqueness invariant and buyer-scoped transactional lock; synchronize existing chats, orders, offers and wallets through lifecycle-managed subscriptions so sellers can handle different buyers safely.
 - Enforce P2P daily quotas and receipt deadlines in server RPCs; a single SQL scheduled job persists expired cancellations and releases reservations even with no connected users.

@@ -15,6 +15,7 @@ import ReferralAdmin from "@/components/admin/ReferralAdmin";
 import NewsModeration from "@/components/admin/NewsModeration";
 import ProductOrdersAdmin from "@/components/admin/ProductOrdersAdmin";
 import { newDeliveryKey } from "@/lib/product-delivery";
+import { optionName } from "@/lib/product-options";
 import { filterAndSortUsers, type AdminUser, type UserSort } from "@/lib/admin-users";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
@@ -61,11 +62,12 @@ type ProductForm = {
   buyer_question?: string;
   options_enabled: boolean;
   option_prices: string[];
+  option_names: string[];
   deliveries: Delivery[];
 };
 
-const empty: ProductForm = { name: "", description: "", category: "Mais", image_url: "", gallery: [], price: "", promo_price: "", promo_ends_at: "", stock: "1", seller_whatsapp: "", allow_discount: false, vip_discount: false, require_question: false, buyer_question: "", options_enabled: false, option_prices: [], deliveries: [] };
-const productMedia = (f: ProductForm) => [f.image_url, ...f.gallery].filter(Boolean);
+const empty: ProductForm = { name: "", description: "", category: "Mais", image_url: "", gallery: [], price: "", promo_price: "", promo_ends_at: "", stock: "1", seller_whatsapp: "", allow_discount: false, vip_discount: false, require_question: false, buyer_question: "", options_enabled: false, option_prices: [], option_names: [], deliveries: [] };
+const productMedia = (f: ProductForm) => f.gallery;
 
 const Admin = () => {
   const { user: currentUser } = useAuth();
@@ -89,6 +91,7 @@ const Admin = () => {
     if (selectedUser) historyPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [selectedUser?.user_id]);
   const [editing, setEditing] = useState<ProductForm | null>(null);
+  const [deliveryOption, setDeliveryOption] = useState(0);
   const [stats, setStats] = useState({ total: 0, last24: 0, last7: 0, unique: 0 });
   const [recentVisits, setRecentVisits] = useState<any[]>([]);
   const [ad, setAd] = useState<AdForm>(emptyAd);
@@ -401,6 +404,7 @@ const Admin = () => {
   useEffect(() => { loadProducts(); loadVisits(); loadAd(); loadSlots(); loadCodes(); loadAdminUsers(); loadBroadcastMusic(); }, []);
 
   const startEdit = async (p?: Product) => {
+    setDeliveryOption(0);
     if (p) {
       const { data, error } = await supabase.from("product_contents").select("order_key,delivery_order,product_id,content_text,content_link,media_url,delivered_at,option_index").eq("product_id", p.id).order("delivery_order");
       if (error) { toast.error("Não foi possível carregar os conteúdos"); return; }
@@ -413,6 +417,7 @@ const Admin = () => {
         stock: String(p.stock), seller_whatsapp: p.seller_whatsapp, allow_discount: !!(p as any).allow_discount, maintenance: !!(p as any).maintenance, vip_discount: !!(p as any).vip_discount, require_question: !!(p as any).require_question, buyer_question: (p as any).buyer_question || "",
         options_enabled: !!(p as any).options_enabled,
         option_prices: Array.isArray((p as any).option_prices) ? (p as any).option_prices.map((v: any) => v == null ? "" : String(v)) : [],
+        option_names: Array.isArray(p.option_names) ? p.option_names : [],
         deliveries: (data || []).map(d => ({ ...d, content_link: d.content_link || "", media_url: d.media_url || "" })),
       });
     } else setEditing({ ...empty });
@@ -420,7 +425,7 @@ const Admin = () => {
 
   const save = async () => {
     if (!editing || savingProduct) return;
-    if (!editing.name.trim() || !editing.price || !editing.seller_whatsapp) {
+    if (!editing.name.trim() || (!editing.options_enabled && !editing.price) || !editing.seller_whatsapp) {
       toast.error("Nome, preço e WhatsApp são obrigatórios"); return;
     }
     if (editing.deliveries.some(d => !d.delivered_at && (!d.content_text.trim() && !d.content_link.trim() && !d.media_url.trim() || d.content_link && !/^https?:\/\//i.test(d.content_link)))) {
@@ -428,7 +433,7 @@ const Admin = () => {
     }
     const optionCount = productMedia(editing).length;
     if (editing.options_enabled) {
-      if (!optionCount) { toast.error("Adicione imagens para criar opções"); return; }
+      if (!optionCount) { toast.error("Adicione imagens na galeria para criar opções; a capa não é uma opção"); return; }
       for (let i = 0; i < optionCount; i++) {
         const v = editing.option_prices[i];
         if (v === undefined || v === "" || Number(v) < 0 || isNaN(Number(v))) { toast.error(`Defina o preço da opção ${i + 1}`); return; }
@@ -442,8 +447,8 @@ const Admin = () => {
       category: editing.category,
       image_url: editing.image_url || null,
       gallery: editing.gallery,
-      price: Number(editing.price),
-      promo_price: editing.promo_price ? Number(editing.promo_price) : null,
+      price: editing.options_enabled ? Math.min(...editing.option_prices.slice(0, optionCount).map(Number)) : Number(editing.price),
+      promo_price: !editing.options_enabled && editing.promo_price ? Number(editing.promo_price) : null,
       promo_ends_at: editing.promo_ends_at ? new Date(editing.promo_ends_at).toISOString() : null,
       stock: parseInt(editing.stock) || 0,
       seller_whatsapp: editing.seller_whatsapp.trim(),
@@ -454,6 +459,7 @@ const Admin = () => {
       buyer_question: editing.buyer_question?.trim() || null,
       options_enabled: editing.options_enabled,
       option_prices: editing.options_enabled ? Array.from({ length: optionCount }, (_, i) => Number(editing.option_prices[i])) : [],
+      option_names: Array.from({ length: optionCount }, (_, i) => optionName(editing.option_names, i)),
     };
     const result = editing.id
       ? await supabase.from("products").update(payload as any).eq("id", editing.id).select("id").single()
@@ -876,7 +882,7 @@ const Admin = () => {
             </div>
 
             <div className="space-y-2">
-               <label className="text-xs font-medium">Imagens e vídeos do produto (o primeiro será o principal)</label>
+               <label className="text-xs font-medium">Capa do produto · sem preço próprio</label>
               {editing.image_url && (isVideo(editing.image_url) ? <video src={editing.image_url} controls preload="metadata" className="w-24 h-24 rounded-lg object-contain"/> : <img src={editing.image_url} className="w-24 h-24 rounded-lg object-cover"/>)}
               <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-secondary text-xs font-medium cursor-pointer hover:bg-accent">
                 <Upload size={12}/> Enviar
@@ -890,7 +896,13 @@ const Admin = () => {
                 {editing.gallery.map((g, i) => (
                   <div key={i} className="relative">
                     {isVideo(g) ? <video src={g} muted preload="metadata" className="w-16 h-16 rounded-lg object-contain" /> : <img src={g} className="w-16 h-16 rounded-lg object-cover"/>}
-                    <button onClick={() => setEditing({ ...editing, gallery: editing.gallery.filter((_, j) => j !== i) })}
+                    <button onClick={() => {
+                      if (editing.options_enabled && editing.deliveries.some(d => d.option_index != null && d.option_index >= i)) {
+                        toast.error("Remova primeiro as entregas desta opção e das seguintes para não alterar a correspondência."); return;
+                      }
+                      setEditing({ ...editing, gallery: editing.gallery.filter((_, j) => j !== i), option_prices: editing.option_prices.filter((_, j) => j !== i), option_names: editing.option_names.filter((_, j) => j !== i) });
+                      setDeliveryOption(0);
+                    }}
                       className="absolute -top-1 -right-1 p-0.5 rounded-full bg-destructive text-destructive-foreground"><X size={10}/></button>
                   </div>
                 ))}
@@ -920,20 +932,24 @@ const Admin = () => {
               <input type="checkbox" checked={!!editing.vip_discount} onChange={e => setEditing({ ...editing, vip_discount: e.target.checked })} />
               Desconto VIP (30%)
             </label>
-            <section className="space-y-2 rounded-xl border border-border p-3">
+            <section className="space-y-3 border-t border-border pt-3">
               <label className="flex items-center gap-2 text-sm font-semibold">
                 <input type="checkbox" checked={editing.options_enabled} onChange={e => setEditing({ ...editing, options_enabled: e.target.checked, deliveries: editing.deliveries.map(d => d.delivered_at ? d : { ...d, option_index: e.target.checked ? d.option_index ?? 0 : null }) })} />
                 Entrega automática por opção/imagem
               </label>
-              <p className="text-xs text-muted-foreground">Cada imagem é uma opção com preço próprio. Cada compra entrega 1 conteúdo único da opção escolhida.</p>
               {editing.options_enabled && productMedia(editing).map((m, o) => {
                 const left = editing.deliveries.filter(d => !d.delivered_at && (d.option_index ?? 0) === o).length;
                 return (
-                  <div key={o} className="flex items-center gap-2">
-                    {isVideo(m) ? <video src={m} muted className="w-12 h-12 rounded object-contain bg-muted"/> : <img src={m} alt="" className="w-12 h-12 rounded object-contain bg-muted"/>}
-                    <span className="text-xs font-medium w-16">Opção {o + 1}</span>
-                    <input type="number" min="0" placeholder="Preço MZN" value={editing.option_prices[o] ?? ""} onChange={e => { const next = [...editing.option_prices]; next[o] = e.target.value; setEditing({ ...editing, option_prices: next }); }} className="flex-1 min-w-0 p-2 rounded-lg bg-background border border-border text-sm"/>
-                    <span className={`text-xs ${left ? "text-muted-foreground" : "text-destructive"}`}>{left ? `${left} disp.` : "Esgotado"}</span>
+                  <div key={o} className="grid grid-cols-[4rem_minmax(0,1fr)] gap-3 border-b border-border pb-3">
+                    <div className="relative size-16 bg-muted overflow-hidden rounded-md">
+                      {isVideo(m) ? <video src={m} muted className={`size-full object-contain${editing.maintenance || !left ? " grayscale" : ""}`}/> : <img src={m} alt="" className={`size-full object-contain${editing.maintenance || !left ? " grayscale" : ""}`}/>}
+                      {editing.maintenance && <span className="absolute inset-0 grid place-items-center bg-background/70 text-[8px] font-semibold">Manutenção</span>}
+                    </div>
+                    <div className="min-w-0 space-y-2">
+                      <input aria-label={`Nome da opção ${o + 1}`} maxLength={80} placeholder={`Opção ${o + 1}`} value={editing.option_names[o] ?? ""} onChange={e => { const next = [...editing.option_names]; next[o] = e.target.value; setEditing({ ...editing, option_names: next }); }} className="w-full p-2 rounded-md bg-background border border-border text-sm"/>
+                      <input aria-label={`Preço da opção ${o + 1}`} type="number" min="0" placeholder="Preço MZN" value={editing.option_prices[o] ?? ""} onChange={e => { const next = [...editing.option_prices]; next[o] = e.target.value; setEditing({ ...editing, option_prices: next }); }} className="w-full p-2 rounded-md bg-background border border-border text-sm"/>
+                      <Button type="button" variant={deliveryOption === o ? "secondary" : "ghost"} size="sm" className="w-full text-xs" onClick={() => setDeliveryOption(o)}>Entregas · {left} disponíveis</Button>
+                    </div>
                   </div>
                 );
               })}
@@ -957,7 +973,7 @@ const Admin = () => {
               { k: "promo_price", label: "Preço promocional (opcional)", placeholder: "999", type: "number" },
               { k: "promo_ends_at", label: "Fim da promoção", type: "datetime-local" },
               { k: "seller_whatsapp", label: "WhatsApp do vendedor (ex: +258841234567)", placeholder: "+258841234567" },
-            ].map((f: any) => (
+            ].filter(f => !editing.options_enabled || !["price", "stock", "promo_price", "promo_ends_at"].includes(f.k)).map((f: any) => (
               <div key={f.k} className="space-y-1">
                 <label className="text-xs font-medium">{f.label}</label>
                 {f.textarea ? (
@@ -977,19 +993,20 @@ const Admin = () => {
             <section className="space-y-3 border-t border-border pt-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-display font-semibold">Conteúdo depois do pagamento · Full Entregas</h3>
-                <Button type="button" size="sm" variant="outline" onClick={() => setEditing({ ...editing, deliveries: [...editing.deliveries, blankDelivery(editing.options_enabled ? 0 : null)] })}><Plus size={16} className="mr-1"/> Adicionar</Button>
+                <Button type="button" size="sm" variant="outline" disabled={editing.options_enabled && !editing.gallery.length} onClick={() => setEditing({ ...editing, deliveries: [...editing.deliveries, blankDelivery(editing.options_enabled ? deliveryOption : null)] })}><Plus size={16} className="mr-1"/> Adicionar</Button>
               </div>
-              <p className="text-xs text-muted-foreground">Uma entrega diferente por compra, na ordem abaixo. 1 vb$ = 85 Mt.</p>
-              {editing.deliveries.map((d, i) => ({ d, i })).sort((a, b) => Number(!!a.d.delivered_at) - Number(!!b.d.delivered_at)).map(({ d, i }) => (
+              {editing.options_enabled && <label className="block space-y-1 text-sm font-medium">Entregas para
+                <Select value={String(deliveryOption)} onValueChange={value => setDeliveryOption(Number(value))}>
+                  <SelectTrigger aria-label="Selecionar opção das entregas"><SelectValue placeholder="Escolher opção"/></SelectTrigger>
+                  <SelectContent>{productMedia(editing).map((_, o) => <SelectItem key={o} value={String(o)}>{optionName(editing.option_names, o)}</SelectItem>)}</SelectContent>
+                </Select>
+              </label>}
+              {editing.deliveries.map((d, i) => ({ d, i })).filter(({ d }) => !editing.options_enabled || d.option_index === deliveryOption).sort((a, b) => Number(!!a.d.delivered_at) - Number(!!b.d.delivered_at)).map(({ d, i }) => (
                 <div key={d.delivery_order || `new-${i}`} className={`border-b border-border pb-3 space-y-2 ${d.delivered_at ? "opacity-70" : ""}`}>
                   <div className="flex justify-between items-center text-sm font-medium"><span>Entrega {i + 1} {d.delivered_at ? <span className="ml-1 inline-flex items-center rounded-full bg-primary/15 text-primary px-2 py-0.5 text-xs font-semibold">Entregue ✔️</span> : "· disponível"}</span>
                     {<Button type="button" size="icon" variant="ghost" aria-label={`Remover entrega ${i + 1}`} onClick={() => removeDelivery(i)}><Trash2 size={15}/></Button>}
                   </div>
-                  {editing.options_enabled && (
-                    <select aria-label={`Opção da entrega ${i + 1}`} disabled={!!d.delivered_at} value={d.option_index ?? 0} onChange={e => updateDelivery(i, { option_index: Number(e.target.value) })} className="w-full p-2 border border-border rounded-md bg-background text-sm">
-                      {productMedia(editing).map((_, o) => <option key={o} value={o}>Opção {o + 1}</option>)}
-                    </select>
-                  )}
+                  {editing.options_enabled && <p className="text-xs text-muted-foreground">{optionName(editing.option_names, d.option_index ?? 0)}</p>}
                   <textarea aria-label={`Texto da entrega ${i + 1}`} disabled={!!d.delivered_at} maxLength={4000} rows={2} value={d.content_text} onChange={e => updateDelivery(i, { content_text: e.target.value })} placeholder="Texto, código, conta ou link da entrega" className="w-full p-2 border border-border rounded-md bg-background text-sm" />
                   <input aria-label={`Link da entrega ${i + 1}`} disabled={!!d.delivered_at} maxLength={2048} type="url" value={d.content_link} onChange={e => updateDelivery(i, { content_link: e.target.value })} placeholder="Link https://..." className="w-full p-2 border border-border rounded-md bg-background text-sm" />
                   {d.media_url && (isVideo(d.media_url) ? <video src={d.media_url} controls className="w-full max-h-40 object-contain" /> : <img src={d.media_url} alt="Conteúdo" className="w-full max-h-40 object-contain" />)}
