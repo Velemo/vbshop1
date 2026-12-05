@@ -570,7 +570,7 @@ const Admin = () => {
                     <option value="">Sem destaque</option>
                     {[1, 2, 3].map(r => <option key={r} value={r}>Top {r}</option>)}
                   </select>
-                  <button onClick={() => startEdit(p)} className="p-2 rounded-lg hover:bg-secondary"><Pencil size={14}/></button>
+                  <Button variant="ghost" size="icon" aria-label={`Editar ${p.name}`} onClick={() => startEdit(p)}><Pencil size={14}/></Button>
                   <button onClick={() => remove(p.id)} className="p-2 rounded-lg hover:bg-destructive/10 text-destructive"><Trash2 size={14}/></button>
                 </div>
               ))}
@@ -883,7 +883,10 @@ const Admin = () => {
 
             <div className="space-y-2">
                <label className="text-xs font-medium">Capa do produto · sem preço próprio</label>
-              {editing.image_url && (isVideo(editing.image_url) ? <video src={editing.image_url} controls preload="metadata" className="w-24 h-24 rounded-lg object-contain"/> : <img src={editing.image_url} className="w-24 h-24 rounded-lg object-cover"/>)}
+              {editing.image_url && <div className="relative size-24 rounded-md overflow-hidden bg-muted">
+                {isVideo(editing.image_url) ? <video src={editing.image_url} controls preload="metadata" className={`size-full object-contain${editing.maintenance ? " grayscale" : ""}`}/> : <img src={editing.image_url} alt="Capa" className={`size-full object-contain${editing.maintenance ? " grayscale" : ""}`}/>}
+                {editing.maintenance && <span className="absolute inset-0 grid place-items-center bg-background/70 text-xs font-semibold pointer-events-none">Manutenção</span>}
+              </div>}
               <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-secondary text-xs font-medium cursor-pointer hover:bg-accent">
                 <Upload size={12}/> Enviar
                  <input type="file" accept="image/*,video/*" multiple className="hidden" onChange={onMainImg}/>
@@ -895,7 +898,8 @@ const Admin = () => {
               <div className="flex flex-wrap gap-2">
                 {editing.gallery.map((g, i) => (
                   <div key={i} className="relative">
-                    {isVideo(g) ? <video src={g} muted preload="metadata" className="w-16 h-16 rounded-lg object-contain" /> : <img src={g} className="w-16 h-16 rounded-lg object-cover"/>}
+                    {isVideo(g) ? <video src={g} muted preload="metadata" className={`w-16 h-16 rounded-md object-contain${editing.maintenance || (editing.options_enabled && !editing.deliveries.some(d => !d.delivered_at && d.option_index === i)) ? " grayscale" : ""}`} /> : <img src={g} alt="" className={`w-16 h-16 rounded-md object-contain${editing.maintenance || (editing.options_enabled && !editing.deliveries.some(d => !d.delivered_at && d.option_index === i)) ? " grayscale" : ""}`}/>}
+                    {editing.maintenance && <span className="absolute inset-0 grid place-items-center bg-background/70 text-[8px] font-semibold pointer-events-none">Manutenção</span>}
                     <button onClick={() => {
                       if (editing.options_enabled && editing.deliveries.some(d => d.option_index != null && d.option_index >= i)) {
                         toast.error("Remova primeiro as entregas desta opção e das seguintes para não alterar a correspondência."); return;
