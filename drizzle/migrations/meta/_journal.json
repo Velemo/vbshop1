@@ -176,6 +176,13 @@
       "when": 1796449501743,
       "tag": "0024_separate_product_cover_and_named_options",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796531804323,
+      "tag": "0025_news_notifications_p2p_contact_and_stock_privacy",
+      "breakpoints": true
     }
   ]
 }

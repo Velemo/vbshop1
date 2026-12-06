@@ -35,6 +35,7 @@
     --ring: 220 70% 50%;
 
     --radius: 0.75rem;
+    --snowflake: 0 0% 100%;
 
     --tab-active: 220 70% 50%;
     --tab-inactive: 220 10% 55%;
@@ -51,6 +52,7 @@
   }
 
   .dark {
+    --snowflake: 0 0% 100%;
     --background: 220 25% 8%;
     --foreground: 0 0% 98%;
 
@@ -142,5 +144,22 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mode-dinamico .vb-glow, .mode-dinamico .vb-cover::before { animation: none; }
+}
+
+@keyframes vb-snowfall {
+  from { transform: translate3d(0, -8vh, 0) rotate(0deg); }
+  to { transform: translate3d(var(--snow-drift), 112vh, 0) rotate(240deg); }
+}
+
+.snowflake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: hsl(var(--snowflake));
+  box-shadow: 0 0 3px hsl(var(--foreground) / 0.18);
+  animation-name: vb-snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
 }
 

@@ -57,6 +57,7 @@ type ProductForm = {
   seller_whatsapp: string;
   allow_discount?: boolean;
   maintenance?: boolean;
+  hide_stock?: boolean;
   vip_discount?: boolean;
   require_question?: boolean;
   buyer_question?: string;
@@ -66,7 +67,7 @@ type ProductForm = {
   deliveries: Delivery[];
 };
 
-const empty: ProductForm = { name: "", description: "", category: "Mais", image_url: "", gallery: [], price: "", promo_price: "", promo_ends_at: "", stock: "1", seller_whatsapp: "", allow_discount: false, vip_discount: false, require_question: false, buyer_question: "", options_enabled: false, option_prices: [], option_names: [], deliveries: [] };
+const empty: ProductForm = { name: "", description: "", category: "Mais", image_url: "", gallery: [], price: "", promo_price: "", promo_ends_at: "", stock: "1", seller_whatsapp: "", allow_discount: false, maintenance: false, hide_stock: false, vip_discount: false, require_question: false, buyer_question: "", options_enabled: false, option_prices: [], option_names: [], deliveries: [] };
 const productMedia = (f: ProductForm) => f.gallery;
 
 const Admin = () => {
@@ -414,7 +415,7 @@ const Admin = () => {
         gallery: Array.isArray(p.gallery) ? p.gallery : [],
         price: String(p.price), promo_price: p.promo_price != null ? String(p.promo_price) : "",
         promo_ends_at: p.promo_ends_at ? p.promo_ends_at.slice(0, 16) : "",
-        stock: String(p.stock), seller_whatsapp: p.seller_whatsapp, allow_discount: !!(p as any).allow_discount, maintenance: !!(p as any).maintenance, vip_discount: !!(p as any).vip_discount, require_question: !!(p as any).require_question, buyer_question: (p as any).buyer_question || "",
+        stock: String(p.stock), seller_whatsapp: p.seller_whatsapp, allow_discount: !!(p as any).allow_discount, maintenance: !!(p as any).maintenance, hide_stock: !!(p as any).hide_stock, vip_discount: !!(p as any).vip_discount, require_question: !!(p as any).require_question, buyer_question: (p as any).buyer_question || "",
         options_enabled: !!(p as any).options_enabled,
         option_prices: Array.isArray((p as any).option_prices) ? (p as any).option_prices.map((v: any) => v == null ? "" : String(v)) : [],
         option_names: Array.isArray(p.option_names) ? p.option_names : [],
@@ -454,6 +455,7 @@ const Admin = () => {
       seller_whatsapp: editing.seller_whatsapp.trim(),
       allow_discount: !!editing.allow_discount,
       maintenance: !!editing.maintenance,
+      hide_stock: !!editing.hide_stock,
       vip_discount: !!editing.vip_discount,
       require_question: !!editing.require_question && !!editing.buyer_question?.trim(),
       buyer_question: editing.buyer_question?.trim() || null,
@@ -928,6 +930,11 @@ const Admin = () => {
               <input type="checkbox" checked={!!editing.maintenance} onChange={e => setEditing({ ...editing, maintenance: e.target.checked })} />
               Em manutenção (indisponível)
             </label>
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input type="checkbox" checked={!!editing.hide_stock} onChange={e => setEditing({ ...editing, hide_stock: e.target.checked })} />
+              Ocultar stock disponível
+            </label>
+            <p className="-mt-2 pl-6 text-xs text-muted-foreground">O comprador vê apenas “Disponível” ou “Esgotado”, sem a quantidade.</p>
             <label className="flex items-center gap-2 text-sm font-medium">
               <input type="checkbox" checked={!!editing.allow_discount} onChange={e => setEditing({ ...editing, allow_discount: e.target.checked })} />
               Aceitar código de desconto

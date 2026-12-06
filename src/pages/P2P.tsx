@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, BadgeCheck, Crown, Info, X } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Crown, Info, Phone, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,6 +23,7 @@ type Offer = {
   emola_number: string | null;
   mpesa_name: string | null;
   emola_name: string | null;
+  contact_phone: string | null;
   status: string;
 };
 
@@ -119,6 +120,11 @@ function BuyPanel({ offer, minBuy, onDone }: { offer: Offer; minBuy: number; onD
         {offer.mpesa_number && <p><span className="font-semibold">M-Pesa:</span> {offer.mpesa_number}{offer.mpesa_name ? ` — ${offer.mpesa_name}` : ""}</p>}
         {offer.emola_number && <p><span className="font-semibold">e-Mola:</span> {offer.emola_number}{offer.emola_name ? ` — ${offer.emola_name}` : ""}</p>}
         <p className="text-xs text-muted-foreground">Transfira o valor exato e envie o comprovativo abaixo.</p>
+        {offer.contact_phone && (
+          <a href={`tel:${offer.contact_phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-2 rounded-lg border border-border bg-card p-2 font-medium text-primary">
+            <Phone size={16} /> Ligar ao vendedor: {offer.contact_phone}
+          </a>
+        )}
       </div>
       <div className="mt-3">
         <label htmlFor="p2p-note" className="mb-1 block text-sm font-medium">Nota (opcional)</label>
@@ -153,6 +159,7 @@ function CreateOfferForm({ balance, minPrice, onCreated }: { balance: number; mi
   const [emolaNumber, setEmolaNumber] = useState("");
   const [mpesaName, setMpesaName] = useState("");
   const [emolaName, setEmolaName] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
   const [saving, setSaving] = useState(false);
 
   const submit = async () => {
@@ -171,6 +178,7 @@ function CreateOfferForm({ balance, minPrice, onCreated }: { balance: number; mi
       _amount_vb: value, _price_per_vb: unit,
       _mpesa_number: mpesa ? mpesaNumber.trim() : "", _emola_number: emola ? emolaNumber.trim() : "",
       _mpesa_name: mpesa ? mpesaName.trim() : "", _emola_name: emola ? emolaName.trim() : "",
+      _contact_phone: contactPhone.trim(),
     });
     setSaving(false);
     if (error) { toast.error(error.message || "Não foi possível criar a oferta."); return; }
@@ -211,6 +219,11 @@ function CreateOfferForm({ balance, minPrice, onCreated }: { balance: number; mi
             </div>
           )}
         </div>
+      </div>
+      <div className="mt-3">
+        <label htmlFor="offer-contact" className="mb-1 block text-sm font-medium">Contacto para chamadas (opcional)</label>
+        <input id="offer-contact" type="tel" maxLength={40} value={contactPhone} onChange={e => setContactPhone(e.target.value)} placeholder="Número para o comprador ligar na sua ausência" className="w-full rounded-lg border border-border bg-background p-2 text-sm" />
+        <p className="mt-1 text-xs text-muted-foreground">Este número aparece ao comprador no passo 2, junto dos dados de pagamento.</p>
       </div>
       <Button className="mt-3 w-full" onClick={submit} disabled={saving}>{saving ? "A criar..." : "Publicar oferta"}</Button>
     </div>

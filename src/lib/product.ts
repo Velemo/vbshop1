@@ -16,6 +16,7 @@ export type Product = {
   updated_at: string;
   featured_rank?: number | null;
   maintenance?: boolean;
+  hide_stock?: boolean;
   options_enabled?: boolean;
   option_prices?: number[];
   option_names?: string[];

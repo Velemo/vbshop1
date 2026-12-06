@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Sparkles, Square, Check, Shield, Mail, LogOut, Moon, Sun } from "lucide-react";
+import { ArrowLeft, Sparkles, Square, Check, Shield, Mail, LogOut, Moon, Sun, Snowflake } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSettings, SiteMode } from "@/contexts/SettingsContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,7 +22,7 @@ const options: { value: SiteMode; title: string; desc: string; icon: typeof Spar
 ];
 
 const Settings = () => {
-  const { mode, setMode, theme, setTheme } = useSettings();
+  const { mode, setMode, theme, setTheme, snow, setSnow } = useSettings();
   const { isAdmin, session, signOut } = useAuth();
   const navigate = useNavigate();
 
@@ -82,6 +82,17 @@ const Settings = () => {
             </button>
           );
         })}
+
+        {mode === "dinamico" && (
+          <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-border bg-card p-4">
+            <span className="rounded-xl bg-primary/10 p-2 text-primary"><Snowflake size={18} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-sm font-semibold">Neve no site</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">Flocos leves a cair, sem bloquear os botões.</span>
+            </span>
+            <input type="checkbox" checked={snow} onChange={e => setSnow(e.target.checked)} className="size-5 accent-primary" aria-label="Ativar neve no site" />
+          </label>
+        )}
 
         {session && (
           <button

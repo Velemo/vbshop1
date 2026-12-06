@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { shareLink, newsShareUrl } from "@/lib/share";
-import { Camera, Heart, MessageCircle, Search, Send, Share2, Trash2, X } from "lucide-react";
+import { Camera, ExternalLink, Heart, MessageCircle, Search, Send, Share2, Trash2, X } from "lucide-react";
 import { filterNews } from "@/lib/news-search";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,6 +14,7 @@ import NewsText from "@/components/news/NewsText";
 type NewsPost = {
   id: string; author_id: string; author_name: string; author_avatar_url: string | null;
   content: string; media_url: string | null; media_type: string;
+  button_label: string | null; button_url: string | null;
   likes_count: number; comments_count: number; created_at: string;
 };
 type Comment = { id: string; user_id: string; user_name: string; user_avatar_url: string | null; body: string; created_at: string };
@@ -158,6 +159,13 @@ const Atualidade = () => {
                 )}
               </div>
               {p.media_url && (p.media_type === "image" || p.media_type === "video") && <NewsMedia url={p.media_url} type={p.media_type} />}
+              {p.button_label && p.button_url && (
+                <div className="px-4 pt-3">
+                  <Button asChild size="sm" variant="outline">
+                    <a href={p.button_url} target="_blank" rel="noopener noreferrer">{p.button_label}<ExternalLink size={14} className="ml-2" /></a>
+                  </Button>
+                </div>
+              )}
               <NewsText text={p.content} />
               <div className="flex items-center gap-5 px-4 py-3">
                 <button onClick={() => toggleLike(p)} aria-label="Curtir" aria-pressed={liked.has(p.id)} className="flex items-center gap-1.5 text-sm font-medium">

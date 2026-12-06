@@ -15,6 +15,8 @@ const PublishNewsDialog = ({ open, onOpenChange, userId }: { open: boolean; onOp
   const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
   const [content, setContent] = useState("");
+  const [buttonLabel, setButtonLabel] = useState("");
+  const [buttonUrl, setButtonUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
@@ -37,7 +39,11 @@ const PublishNewsDialog = ({ open, onOpenChange, userId }: { open: boolean; onOp
 
   const publish = async () => {
     const text = content.trim();
+    const label = buttonLabel.trim();
+    const url = buttonUrl.trim();
     if (!text && !file) { toast.error("Escreve um texto ou adiciona uma foto/vídeo."); return; }
+    if (!!label !== !!url) { toast.error("Preenche o nome e o link do botão, ou deixa ambos vazios."); return; }
+    if (url && !/^https?:\/\//i.test(url)) { toast.error("O link do botão deve começar por http:// ou https://."); return; }
     let media_url: string | null = null, media_type = "none";
     setProgress(0);
     if (file) {
@@ -45,10 +51,16 @@ const PublishNewsDialog = ({ open, onOpenChange, userId }: { open: boolean; onOp
       if (r.error || !r.url) { setProgress(null); toast.error(r.error || "Falha no envio."); return; }
       media_url = r.url; media_type = file.type.startsWith("video/") ? "video" : "image";
     }
-    const { error } = await supabase.from("vip_news").insert({ content: text, media_url, media_type } as any);
+    const { error } = await supabase.from("vip_news").insert({
+      content: text,
+      media_url,
+      media_type,
+      button_label: label || null,
+      button_url: url || null,
+    } as any);
     setProgress(null);
     if (error) { toast.error(error.message || "Não foi possível publicar."); return; }
-    setContent(""); clearFile(); onOpenChange(false);
+    setContent(""); setButtonLabel(""); setButtonUrl(""); clearFile(); onOpenChange(false);
     toast.success("Notícia publicada!");
     navigate("/atualidade");
   };
@@ -57,7 +69,15 @@ const PublishNewsDialog = ({ open, onOpenChange, userId }: { open: boolean; onOp
     <Dialog open={open} onOpenChange={v => !busy && onOpenChange(v)}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogTitle>Publicar notícia</DialogTitle>
-        <DialogDescription>Escreve o texto e, se quiseres, junta uma foto ou um vídeo curto.</DialogDescription>
+        <DialogDescription>Escreve o texto e, se quiseres, junta uma foto, um vídeo curto ou um botão.</DialogDescription>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className="space-y-1 text-xs font-medium">Nome do botão (opcional)
+            <input value={buttonLabel} onChange={e => setButtonLabel(e.target.value.slice(0, 60))} maxLength={60} placeholder="Ex.: Saber mais" className="w-full rounded-xl border border-border bg-background p-2.5 text-sm font-normal outline-none focus:ring-2 focus:ring-primary" />
+          </label>
+          <label className="space-y-1 text-xs font-medium">Link do botão (opcional)
+            <input type="url" value={buttonUrl} onChange={e => setButtonUrl(e.target.value.slice(0, 2048))} maxLength={2048} placeholder="https://..." className="w-full rounded-xl border border-border bg-background p-2.5 text-sm font-normal outline-none focus:ring-2 focus:ring-primary" />
+          </label>
+        </div>
         <textarea value={content} onChange={e => setContent(e.target.value.slice(0, 5000))} placeholder="Escreve a tua notícia..." rows={4} maxLength={5000}
           className="w-full resize-y rounded-xl border border-border bg-background p-3 text-sm outline-none focus:ring-2 focus:ring-primary" />
         <div className="-mt-2 text-right text-xs text-muted-foreground">{content.length}/5000</div>

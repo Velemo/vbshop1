@@ -7,6 +7,8 @@ interface SettingsContextType {
   setMode: (m: SiteMode) => void;
   theme: "light" | "dark";
   setTheme: (theme: "light" | "dark") => void;
+  snow: boolean;
+  setSnow: (enabled: boolean) => void;
 }
 
 const SettingsContext = createContext<SettingsContextType>({
@@ -14,6 +16,8 @@ const SettingsContext = createContext<SettingsContextType>({
   setMode: () => {},
   theme: "light",
   setTheme: () => {},
+  snow: false,
+  setSnow: () => {},
 });
 
 export const useSettings = () => useContext(SettingsContext);
@@ -26,6 +30,7 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     const saved = typeof localStorage !== "undefined" ? localStorage.getItem("vb_mode") : null;
     return saved === "normal" ? "normal" : "dinamico";
   });
+  const [snow, setSnowState] = useState(() => localStorage.getItem("vb_snow") === "true");
 
   useEffect(() => {
     const root = document.documentElement;
@@ -37,9 +42,13 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     setModeState(m);
     localStorage.setItem("vb_mode", m);
   };
+  const setSnow = (enabled: boolean) => {
+    setSnowState(enabled);
+    localStorage.setItem("vb_snow", String(enabled));
+  };
 
   return (
-    <SettingsContext.Provider value={{ mode, setMode, theme, setTheme }}>
+    <SettingsContext.Provider value={{ mode, setMode, theme, setTheme, snow, setSnow }}>
       {children}
     </SettingsContext.Provider>
   );

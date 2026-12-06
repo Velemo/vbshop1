@@ -7,6 +7,7 @@ import { useWallet, formatVb } from "@/hooks/useWallet";
 import { toast } from "sonner";
 import VipBadge from "@/components/VipBadge";
 import ContactForm, { loadContact } from "@/components/ContactForm";
+import { closeRouletteSound, playRouletteTick, playRouletteWin, primeRouletteSound } from "@/lib/roulette-sound";
 
 
 type Slot = { position: number; image_url: string | null; label: string };
@@ -36,7 +37,7 @@ const Roleta = () => {
   useEffect(() => {
     alive.current = true;
     (supabase as any).from("roulette_slots").select("*").order("position").then(({ data }: any) => setSlots(data || []));
-    return () => { alive.current = false; };
+    return () => { alive.current = false; closeRouletteSound(); };
   }, []);
 
   const slot = (i: number) => slots.find(s => s.position === i);
@@ -45,6 +46,7 @@ const Roleta = () => {
   const spin = async () => {
     if (spinning || requireLogin()) return;
     if (tickets < 1) { toast.error("Sem bilhetes. Compre um bilhete para girar."); setBuyOpen(true); return; }
+    primeRouletteSound();
     if (!(await loadContact(session!.user.id))) { setContactOpen(true); return; }
     setSpinning(true); setWinner(null);
     const { data, error } = await (supabase as any).rpc("spin_roulette");
@@ -53,13 +55,23 @@ const Roleta = () => {
     refresh();
     let cur = active ?? 0;
     const start = Date.now();
-    while (Date.now() - start < 3000) { cur = (cur + 1) % 10; if (!alive.current) return; setActive(cur); await sleep(60); }
+    while (Date.now() - start < 3000) {
+      cur = (cur + 1) % 10;
+      if (!alive.current) return;
+      setActive(cur);
+      playRouletteTick();
+      await sleep(60);
+    }
     const steps = 10 + ((target - (cur + 10)) % 10 + 10) % 10;
     for (let s = 1; s <= steps; s++) {
-      cur = (cur + 1) % 10; if (!alive.current) return; setActive(cur);
+      cur = (cur + 1) % 10;
+      if (!alive.current) return;
+      setActive(cur);
+      playRouletteTick(s / steps);
       await sleep(70 + Math.pow(s / steps, 2) * 480);
     }
     setWinner(target); setSpinning(false);
+    playRouletteWin();
     toast.success(`Prémio: ${slot(target)?.label || `Quadrado ${target + 1}`}`);
   };
 

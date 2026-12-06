@@ -16,6 +16,7 @@ import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 import BottomNav from "./components/BottomNav";
 import SiteMusicPlayer from "./components/SiteMusicPlayer";
+import SnowOverlay from "./components/SnowOverlay";
 import Profile from "./pages/Profile";
 import Roleta from "./pages/Roleta";
 import Atualidade from "./pages/Atualidade";
@@ -79,6 +80,7 @@ const App = () => (
             <div className="h-dvh flex flex-col overflow-hidden bg-background">
             <VisitTracker />
                 <SiteMusicPlayer />
+                <SnowOverlay />
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <Routes>
               <Route path="/" element={<Index />} />

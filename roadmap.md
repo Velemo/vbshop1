@@ -19,10 +19,11 @@
 - [ ] External database switch is blocked by this project's existing Cloud connection; never expose supplied secret in browser code.
 
 ## Pedido atual
-- [x] Separar capa sem preço, nomes de opções editáveis e entregas agrupadas por opção; formulário ADM autenticado verificado sem guardar alterações em produtos existentes.
-- [x] Aplicar manutenção a todas as imagens e esgotamento apenas à opção sem conteúdos; 11 testes e apresentação mobile/desktop verificados sem erros.
-- [ ] Verificar nova gravação e compra com entrega por opção; conta temporária de teste recusada, sem alterar produtos nem gastar saldos existentes.
-- [x] Corrigir chaves únicas e guardar conteúdos sem duplicação; duas gravações autenticadas mantêm uma linha atualizada.
-- [x] Adicionar Fila de pedidos ADM com respostas e confirmação de entrega.
-- [x] Verificar regras e interfaces alteradas: 3 testes, painel autenticado mobile/desktop, janela de confirmação e conversa.
+- [x] Notificar utilizadores com notificações ativas quando uma notícia for publicada; gatilho e destinatários ligados às subscrições existentes.
+- [x] Adicionar botão opcional com nome e ligação às notícias, acima da descrição; apresentação móvel verificada.
+- [x] Adicionar contacto opcional do vendedor às ofertas P2P e mostrá-lo no passo 2; formulário móvel verificado sem criar oferta.
+- [x] Adicionar neve leve, sem bloquear cliques, ativável apenas no modo dinâmico; persistência e modo normal verificados.
+- [x] Adicionar som ao giro e ao resultado da roleta, sem consumir bilhetes em testes.
+- [x] Permitir ao ADM ocultar a quantidade de stock; disponibilidade sem números verificada na página móvel do produto.
+- [ ] Validar uma notificação real de notícia e um giro real com som; bloqueado para não enviar alertas de teste nem consumir bilhetes.
 - [ ] Verificar compra e confirmação final de uma entrega real; bloqueado para não gastar saldo nem concluir pedidos existentes sem autorização.

@@ -227,6 +227,7 @@ export type Database = {
       p2p_offers: {
         Row: {
           amount_vb: number
+          contact_phone: string | null
           created_at: string
           emola_name: string | null
           emola_number: string | null
@@ -244,6 +245,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount_vb: number
+          contact_phone?: string | null
           created_at?: string
           emola_name?: string | null
           emola_number?: string | null
@@ -260,6 +262,7 @@ export type Database = {
         }
         Update: {
           amount_vb?: number
+          contact_phone?: string | null
           created_at?: string
           emola_name?: string | null
           emola_number?: string | null
@@ -530,6 +533,7 @@ export type Database = {
           description: string
           featured_rank: number | null
           gallery: NonNullable<Json>
+          hide_stock: boolean
           id: string
           image_url: string | null
           maintenance: boolean
@@ -555,6 +559,7 @@ export type Database = {
           description?: string
           featured_rank?: number | null
           gallery?: NonNullable<Json>
+          hide_stock?: boolean
           id?: string
           image_url?: string | null
           maintenance?: boolean
@@ -579,6 +584,7 @@ export type Database = {
           description?: string
           featured_rank?: number | null
           gallery?: NonNullable<Json>
+          hide_stock?: boolean
           id?: string
           image_url?: string | null
           maintenance?: boolean
@@ -1177,6 +1183,8 @@ export type Database = {
           author_avatar_url: string | null
           author_id: string
           author_name: string
+          button_label: string | null
+          button_url: string | null
           comments_count: number
           content: string
           created_at: string
@@ -1190,6 +1198,8 @@ export type Database = {
           author_avatar_url?: string | null
           author_id?: string
           author_name?: string
+          button_label?: string | null
+          button_url?: string | null
           comments_count?: number
           content?: string
           created_at?: string
@@ -1202,6 +1212,8 @@ export type Database = {
           author_avatar_url?: string | null
           author_id?: string
           author_name?: string
+          button_label?: string | null
+          button_url?: string | null
           comments_count?: number
           content?: string
           created_at?: string
@@ -1436,17 +1448,30 @@ export type Database = {
       p2p_cancel_offer: { Args: { _offer_id: string }; Returns: number }
       p2p_cancel_order: { Args: { _order_id: string }; Returns: undefined }
       p2p_confirm_order: { Args: { _order_id: string }; Returns: undefined }
-      p2p_create_offer: {
-        Args: {
-          _amount_vb: number
-          _emola_name?: string
-          _emola_number: string
-          _mpesa_name?: string
-          _mpesa_number: string
-          _price_per_vb: number
-        }
-        Returns: string
-      }
+      p2p_create_offer:
+        | {
+            Args: {
+              _amount_vb: number
+              _emola_name?: string
+              _emola_number: string
+              _mpesa_name?: string
+              _mpesa_number: string
+              _price_per_vb: number
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              _amount_vb: number
+              _contact_phone: string
+              _emola_name: string
+              _emola_number: string
+              _mpesa_name: string
+              _mpesa_number: string
+              _price_per_vb: number
+            }
+            Returns: string
+          }
       p2p_create_order: {
         Args: { _amount_vb: number; _offer_id: string }
         Returns: string

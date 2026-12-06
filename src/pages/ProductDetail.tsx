@@ -93,6 +93,7 @@ const ProductDetail = () => {
   const vipVbPrice = applyVipDiscount(vbPrice, isVip, !!(product as any).vip_discount);
   const finalVb = Math.round(vipVbPrice * (100 - pct)) / 100;
   const maint = !!product.maintenance;
+  const hideStock = !!product.hide_stock;
   const soldOut = optionsEnabled ? selectedOption !== null && optionLeft < 1 : product.stock < 1;
   const grayscale = mediaUnavailable(maint, optionsEnabled, selectedOption, product.stock, optionStock);
   const coverSelected = optionsEnabled && selectedOption === null;
@@ -206,7 +207,13 @@ const ProductDetail = () => {
             </div>}
 
             <p className="text-sm text-muted-foreground">
-              {optionsEnabled ? coverSelected ? "Capa" : `${optionName(product.option_names, selectedOption ?? 0)} · ${optionLeft > 0 ? `${optionLeft} disponíveis` : "Esgotada"}` : product.stock > 0 ? `${product.stock} disponíveis` : "Esgotado"}
+              {optionsEnabled
+                ? coverSelected
+                  ? "Capa"
+                  : `${optionName(product.option_names, selectedOption ?? 0)} · ${optionLeft < 1 ? "Esgotada" : hideStock ? "Disponível" : `${optionLeft} disponíveis`}`
+                : product.stock < 1
+                  ? "Esgotado"
+                  : hideStock ? "Disponível" : `${product.stock} disponíveis`}
             </p>
 
             <div className="space-y-2">
