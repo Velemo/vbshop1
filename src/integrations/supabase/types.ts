@@ -1078,6 +1078,34 @@ export type Database = {
         }
         Relationships: []
       }
+      site_wallet_periods: {
+        Row: {
+          created_at: string
+          ends_at: string
+          id: string
+          opened_by: string | null
+          opening_reason: string
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ends_at: string
+          id?: string
+          opened_by?: string | null
+          opening_reason?: string
+          starts_at: string
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string
+          id?: string
+          opened_by?: string | null
+          opening_reason?: string
+          starts_at?: string
+        }
+        Relationships: []
+      }
       user_contacts: {
         Row: {
           created_at: string
@@ -1349,6 +1377,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      admin_reset_site_wallet_period: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       admin_roulette_stats: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1375,6 +1407,7 @@ export type Database = {
         }
         Returns: number
       }
+      admin_site_wallet_report: { Args: { _period_id: string }; Returns: Json }
       admin_site_wallet_summary: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -1528,7 +1561,22 @@ export type Database = {
         Args: { p_amount: number; p_recipient_code: string }
         Returns: Json
       }
+      site_wallet_current_period: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       spin_roulette: { Args: Record<PropertyKey, never>; Returns: number }
+      vb_transfer_history: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount: number
+          counterparty_code: string
+          counterparty_name: string
+          direction: string
+          transfer_at: string
+          transfer_id: string
+        }[]
+      }
       verify_push_dispatch: { Args: { _token: string }; Returns: boolean }
     }
     Enums: {

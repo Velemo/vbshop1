@@ -27,4 +27,33 @@ describe.skipIf(!authenticated)("site wallet financial guards", () => {
     expect(result.error).not.toBeNull();
     expect(result.data).toBeNull();
   });
+  it("uses exact 30-day reporting periods with product sales totals", async () => {
+    if (!authenticated) throw new Error("Authenticated test session required");
+    const result = await authenticated.rpc("admin_site_wallet_summary");
+    expect(result.error).toBeNull();
+    expect(Date.parse(result.data.period_end) - Date.parse(result.data.period_start)).toBe(30 * 24 * 60 * 60 * 1000);
+    expect(Number(result.data.products_sold)).toBeGreaterThanOrEqual(0);
+    expect(Array.isArray(result.data.products)).toBe(true);
+  });
+  it("keeps previous-period reports available to the ADM", async () => {
+    if (!authenticated) throw new Error("Authenticated test session required");
+    const current = await authenticated.rpc("admin_site_wallet_summary");
+    expect(current.error).toBeNull();
+    if (current.data.previous_period_id) {
+      const previous = await authenticated.rpc("admin_site_wallet_report", { _period_id: current.data.previous_period_id });
+      expect(previous.error).toBeNull();
+      expect(previous.data.period_id).toBe(current.data.previous_period_id);
+      expect(Date.parse(previous.data.period_end)).toBeLessThanOrEqual(Date.parse(current.data.period_start));
+    }
+  });
+  it("does not allow anonymous users to reset reporting periods", async () => {
+    const anonymous = createClient(url, key, { auth: { persistSession: false } });
+    const result = await anonymous.rpc("admin_reset_site_wallet_period");
+    expect(result.error).not.toBeNull();
+  });
+  it("does not expose transfer history without sign-in", async () => {
+    const anonymous = createClient(url, key, { auth: { persistSession: false } });
+    const result = await anonymous.rpc("vb_transfer_history");
+    expect(result.error).not.toBeNull();
+  });
 });

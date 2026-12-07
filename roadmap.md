@@ -1,4 +1,5 @@
 # Current tasks
+- [x] Add P2P purchases to ADM user history, 30-day site-wallet reporting with previous-period history and manual reset, product sales totals, vb$ transfer history and recipient notifications; authenticated mobile checks passed without financial changes.
 - [ ] Use marchavb.com for referral shares, collapse secondary Profile actions with option B, move appearance to Settings and enforce a 15-day profile-name cooldown.
 - [x] Enforce five P2P orders per Maputo day and automatic cancellation after 15 minutes without receipt; existing implementation and 11 rule tests pass.
 - [x] Integrate referral rewards in Profile and ADM; authenticated desktop/mobile panels, WhatsApp message, ADM save/readback and server rejection below withdrawal minimum and after linking deadline verified; 8 rule tests pass.
@@ -19,6 +20,7 @@
 - [ ] External database switch is blocked by this project's existing Cloud connection; never expose supplied secret in browser code.
 
 ## Pedido atual
+- [ ] Confirmar uma notificação real ao receber vb$; bloqueado para não transferir saldos existentes sem autorização.
 - [x] Notificar utilizadores com notificações ativas quando uma notícia for publicada; gatilho e destinatários ligados às subscrições existentes.
 - [x] Adicionar botão opcional com nome e ligação às notícias, acima da descrição; apresentação móvel verificada.
 - [x] Adicionar contacto opcional do vendedor às ofertas P2P e mostrá-lo no passo 2; formulário móvel verificado sem criar oferta.

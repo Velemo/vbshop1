@@ -183,6 +183,13 @@
       "when": 1796531804323,
       "tag": "0025_news_notifications_p2p_contact_and_stock_privacy",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796686003632,
+      "tag": "0026_wallet_periods_p2p_history_and_transfer_notifications",
+      "breakpoints": true
     }
   ]
 }

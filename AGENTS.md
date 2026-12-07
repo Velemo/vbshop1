@@ -13,6 +13,7 @@
 - Keep the router's bottom navigation in a separate flex row below a scrollable content viewport so no page can overlap it.
 - Process vb$ purchases and consume ordered one-time product content in a single security-definer transaction, then show owner-only delivery snapshots in Correio; client code never debits wallets directly.
 - Record site treasury payments from immutable delivery snapshots and debit funded recharge codes at creation through an append-only, admin-only ledger with transactional serialization; keep external recharge issuance separate to preserve existing operations.
+- Report treasury movements and product-sale counts in admin-only 30-day periods; automatic or manual resets open a new reporting period without deleting ledger rows or changing the real available balance. Include confirmed P2P purchases in admin user history, and record owner-scoped vb$ transfer history while notifying recipients through the existing notification pipeline.
 - Resolve transfer recipients through an authenticated exact-public-ID RPC exposing only the recipient ID and name, because profiles are owner-only.
 - Keep initial ADM navigation in a function grid and its operational views intact; persist appearance independently from animation mode in the shared settings provider.
 - Route referral linking, first-deposit bonuses and withdrawals through the existing protected RPCs; expose shared referral panels in Profile and ADM without client-side balance mutations.
