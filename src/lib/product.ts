@@ -17,6 +17,7 @@ export type Product = {
   featured_rank?: number | null;
   maintenance?: boolean;
   hide_stock?: boolean;
+  delivery_mode?: "individual" | "universal";
   options_enabled?: boolean;
   option_prices?: number[];
   option_names?: string[];

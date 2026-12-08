@@ -190,6 +190,13 @@
       "when": 1796686003632,
       "tag": "0026_wallet_periods_p2p_history_and_transfer_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796710821807,
+      "tag": "0027_universal_product_delivery",
+      "breakpoints": true
     }
   ]
 }

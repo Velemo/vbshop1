@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Sparkles, Square, Check, Shield, Mail, LogOut, Moon, Sun, Snowflake } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -5,6 +6,7 @@ import { useSettings, SiteMode } from "@/contexts/SettingsContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import ContactForm from "@/components/ContactForm";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 
 const options: { value: SiteMode; title: string; desc: string; icon: typeof Sparkles }[] = [
   {
@@ -25,6 +27,19 @@ const Settings = () => {
   const { mode, setMode, theme, setTheme, snow, setSnow } = useSettings();
   const { isAdmin, session, signOut } = useAuth();
   const navigate = useNavigate();
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const leaveAccount = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut();
+      setConfirmSignOut(false);
+      navigate("/");
+    } catch {
+      toast.error("Não foi possível sair da conta. Tente novamente.");
+    } finally { setSigningOut(false); }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -97,7 +112,7 @@ const Settings = () => {
         {session && (
           <button
             type="button"
-            onClick={async () => { await signOut(); navigate("/"); }}
+            onClick={() => setConfirmSignOut(true)}
             className="w-full text-left flex gap-3 items-center p-4 rounded-2xl border border-border bg-card hover:bg-secondary/60 transition"
           >
             <span className="p-2 rounded-xl bg-primary/10 text-primary"><LogOut size={18} /></span>
@@ -121,6 +136,18 @@ const Settings = () => {
           </Link>
         )}
       </main>
+      <AlertDialog open={confirmSignOut} onOpenChange={open => { if (!signingOut) setConfirmSignOut(open); }}>
+        <AlertDialogContent className="max-w-[calc(100%-2rem)] sm:max-w-lg rounded-xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sair da conta?</AlertDialogTitle>
+            <AlertDialogDescription>Tem certeza de que deseja sair da conta? Terá de entrar novamente para aceder à sua conta.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={signingOut}>Cancelar</AlertDialogCancel>
+            <Button variant="destructive" disabled={signingOut} onClick={() => void leaveAccount()}>{signingOut ? "A sair..." : "Sim, sair"}</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

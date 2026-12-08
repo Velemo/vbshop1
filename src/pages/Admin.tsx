@@ -14,7 +14,7 @@ import SiteWalletAdmin from "@/components/admin/SiteWalletAdmin";
 import ReferralAdmin from "@/components/admin/ReferralAdmin";
 import NewsModeration from "@/components/admin/NewsModeration";
 import ProductOrdersAdmin from "@/components/admin/ProductOrdersAdmin";
-import { newDeliveryKey } from "@/lib/product-delivery";
+import { canAddDelivery, deliveriesForMode, newDeliveryKey, type DeliveryMode } from "@/lib/product-delivery";
 import { optionName } from "@/lib/product-options";
 import { filterAndSortUsers, type AdminUser, type UserSort } from "@/lib/admin-users";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -27,8 +27,8 @@ type PrizeContent = { position: number; prize_text: string; prize_link: string; 
 type Rule = { position: number; enabled: boolean; mode: "percent" | "goal" | "eligible"; weight: number; goal_spins: number; goal_counter: number; min_user_spins: number; deliveries_total: number; deliveries_done: number; eligible_active: boolean; discount_percent: number | null; discount_days: number | null };
 const defaultRule = (position: number): Rule => ({ position, enabled: true, mode: "percent", weight: 10, goal_spins: 50, goal_counter: 0, min_user_spins: 0, deliveries_total: 1, deliveries_done: 0, eligible_active: false, discount_percent: null, discount_days: null });
 type Code = { id: string; code: string; amount: number; redeemed_by: string | null; created_at: string };
-type Delivery = { order_key: string; delivery_order?: number; product_id?: string; content_text: string; content_link: string; media_url: string; delivered_at?: string | null; option_index?: number | null };
-const blankDelivery = (option_index: number | null = null): Delivery => ({ order_key: newDeliveryKey(), content_text: "", content_link: "", media_url: "", option_index });
+type Delivery = { is_universal?: boolean; order_key: string; delivery_order?: number; product_id?: string; content_text: string; content_link: string; media_url: string; delivered_at?: string | null; option_index?: number | null };
+const blankDelivery = (option_index: number | null = null, is_universal = false): Delivery => ({ order_key: newDeliveryKey(), content_text: "", content_link: "", media_url: "", option_index, is_universal });
 
 type AdForm = {
   id?: string;
@@ -64,10 +64,11 @@ type ProductForm = {
   options_enabled: boolean;
   option_prices: string[];
   option_names: string[];
+  delivery_mode: DeliveryMode;
   deliveries: Delivery[];
 };
 
-const empty: ProductForm = { name: "", description: "", category: "Mais", image_url: "", gallery: [], price: "", promo_price: "", promo_ends_at: "", stock: "1", seller_whatsapp: "", allow_discount: false, maintenance: false, hide_stock: false, vip_discount: false, require_question: false, buyer_question: "", options_enabled: false, option_prices: [], option_names: [], deliveries: [] };
+const empty: ProductForm = { name: "", description: "", category: "Mais", image_url: "", gallery: [], price: "", promo_price: "", promo_ends_at: "", stock: "1", seller_whatsapp: "", allow_discount: false, maintenance: false, hide_stock: false, vip_discount: false, require_question: false, buyer_question: "", options_enabled: false, option_prices: [], option_names: [], delivery_mode: "individual", deliveries: [] };
 const productMedia = (f: ProductForm) => f.gallery;
 
 const Admin = () => {
@@ -208,8 +209,10 @@ const Admin = () => {
   const loadProducts = async () => {
     const { data } = await supabase.from("products").select("*").order("created_at", { ascending: false });
     setProducts((data as Product[]) || []);
-    const { data: contents } = await supabase.from("product_contents").select("product_id,delivered_at").is("delivered_at", null);
+    const { data: contents } = await supabase.from("product_contents").select("product_id,delivered_at,is_universal").is("delivered_at", null);
+    const modes = Object.fromEntries((data || []).map(p => [p.id, p.delivery_mode]));
     setAvailable((contents || []).reduce<Record<string, number>>((counts, row) => {
+      if (row.is_universal !== (modes[row.product_id] === "universal")) return counts;
       counts[row.product_id] = (counts[row.product_id] || 0) + 1;
       return counts;
     }, {}));
@@ -407,7 +410,7 @@ const Admin = () => {
   const startEdit = async (p?: Product) => {
     setDeliveryOption(0);
     if (p) {
-      const { data, error } = await supabase.from("product_contents").select("order_key,delivery_order,product_id,content_text,content_link,media_url,delivered_at,option_index").eq("product_id", p.id).order("delivery_order");
+      const { data, error } = await supabase.from("product_contents").select("order_key,delivery_order,product_id,content_text,content_link,media_url,delivered_at,option_index,is_universal").eq("product_id", p.id).order("delivery_order");
       if (error) { toast.error("Não foi possível carregar os conteúdos"); return; }
       setEditing({
         id: p.id, name: p.name, description: p.description, category: (p as any).category || "Mais",
@@ -416,6 +419,7 @@ const Admin = () => {
         price: String(p.price), promo_price: p.promo_price != null ? String(p.promo_price) : "",
         promo_ends_at: p.promo_ends_at ? p.promo_ends_at.slice(0, 16) : "",
         stock: String(p.stock), seller_whatsapp: p.seller_whatsapp, allow_discount: !!(p as any).allow_discount, maintenance: !!(p as any).maintenance, hide_stock: !!(p as any).hide_stock, vip_discount: !!(p as any).vip_discount, require_question: !!(p as any).require_question, buyer_question: (p as any).buyer_question || "",
+        delivery_mode: p.delivery_mode || "individual",
         options_enabled: !!(p as any).options_enabled,
         option_prices: Array.isArray((p as any).option_prices) ? (p as any).option_prices.map((v: any) => v == null ? "" : String(v)) : [],
         option_names: Array.isArray(p.option_names) ? p.option_names : [],
@@ -429,7 +433,8 @@ const Admin = () => {
     if (!editing.name.trim() || (!editing.options_enabled && !editing.price) || !editing.seller_whatsapp) {
       toast.error("Nome, preço e WhatsApp são obrigatórios"); return;
     }
-    if (editing.deliveries.some(d => !d.delivered_at && (!d.content_text.trim() && !d.content_link.trim() && !d.media_url.trim() || d.content_link && !/^https?:\/\//i.test(d.content_link)))) {
+    const activeDeliveries = deliveriesForMode(editing.deliveries, editing.delivery_mode);
+    if (activeDeliveries.some(d => !d.delivered_at && (!d.content_text.trim() && !d.content_link.trim() && !d.media_url.trim() || d.content_link && !/^https?:\/\//i.test(d.content_link)))) {
       toast.error("Cada entrega precisa de texto, link válido ou ficheiro"); return;
     }
     const optionCount = productMedia(editing).length;
@@ -439,7 +444,13 @@ const Admin = () => {
         const v = editing.option_prices[i];
         if (v === undefined || v === "" || Number(v) < 0 || isNaN(Number(v))) { toast.error(`Defina o preço da opção ${i + 1}`); return; }
       }
-      if (editing.deliveries.some(d => !d.delivered_at && (d.option_index == null || d.option_index >= optionCount))) { toast.error("Cada conteúdo precisa de uma opção válida"); return; }
+      if (activeDeliveries.some(d => !d.delivered_at && (d.option_index == null || d.option_index >= optionCount))) { toast.error("Cada conteúdo precisa de uma opção válida"); return; }
+    }
+    if (editing.delivery_mode === "universal") {
+      const options = editing.options_enabled ? Array.from({ length: optionCount }, (_, i) => i) : [null];
+      if (options.some(option => activeDeliveries.filter(d => (d.option_index ?? null) === option).length !== 1)) {
+        toast.error("Configure uma entrega universal para cada opção do produto"); return;
+      }
     }
     setSavingProduct(true);
     const payload = {
@@ -459,6 +470,7 @@ const Admin = () => {
       vip_discount: !!editing.vip_discount,
       require_question: !!editing.require_question && !!editing.buyer_question?.trim(),
       buyer_question: editing.buyer_question?.trim() || null,
+      delivery_mode: editing.delivery_mode,
       options_enabled: editing.options_enabled,
       option_prices: editing.options_enabled ? Array.from({ length: optionCount }, (_, i) => Number(editing.option_prices[i])) : [],
       option_names: Array.from({ length: optionCount }, (_, i) => optionName(editing.option_names, i)),
@@ -469,9 +481,9 @@ const Admin = () => {
     if (result.error || !result.data) { toast.error("Erro: " + (result.error?.message || "Produto indisponível")); setSavingProduct(false); return; }
     const productId = result.data.id;
     setEditing(current => current ? { ...current, id: productId } : current);
-    const pending = editing.deliveries.filter(d => !d.delivered_at);
+    const pending = activeDeliveries.filter(d => !d.delivered_at);
     for (const d of pending) {
-      const { data: deliveryOrder, error } = await supabase.rpc("admin_save_product_content", {
+      const { data: deliveryOrder, error } = await supabase.rpc(d.is_universal ? "admin_save_universal_content" : "admin_save_product_content", {
         _order_key: d.order_key, _product_id: productId, _text: d.content_text.trim(),
         _link: d.content_link.trim() || null, _media: d.media_url || null,
         _option: editing.options_enabled ? d.option_index ?? 0 : null,
@@ -565,7 +577,7 @@ const Admin = () => {
                   {p.image_url ? isVideo(p.image_url) ? <video src={p.image_url} className="w-14 h-14 rounded-lg object-contain" muted preload="metadata"/> : <img src={p.image_url} className="w-14 h-14 rounded-lg object-cover"/> : <div className="w-14 h-14 rounded-lg bg-muted grid place-items-center"><ImageIcon size={18} className="text-muted-foreground"/></div>}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{p.name}</p>
-                    <p className="text-xs text-muted-foreground">{formatMt(Number(p.price))} · Estoque {p.stock}{(p as any).maintenance ? " · Em manutenção" : ""} · Entregas livres {available[p.id] || 0}</p>
+                    <p className="text-xs text-muted-foreground">{formatMt(Number(p.price))} · Estoque {p.stock}{(p as any).maintenance ? " · Em manutenção" : ""} · {p.delivery_mode === "universal" ? "Entrega universal" : `Entregas livres ${available[p.id] || 0}`}</p>
                     {p.stock > 0 && !available[p.id] && <p className="text-xs text-destructive">Sem conteúdos para entrega em vb$</p>}
                   </div>
                   <select aria-label={`Destaque de ${p.name}`} value={p.featured_rank || ""} onChange={e => void setFeatured(p, e.target.value ? Number(e.target.value) : null)} className="p-1.5 border border-border rounded-md bg-background text-xs">
@@ -901,7 +913,7 @@ const Admin = () => {
               <div className="flex flex-wrap gap-2">
                 {editing.gallery.map((g, i) => (
                   <div key={i} className="relative">
-                    {isVideo(g) ? <video src={g} muted preload="metadata" className={`w-16 h-16 rounded-md object-contain${editing.maintenance || (editing.options_enabled && !editing.deliveries.some(d => !d.delivered_at && d.option_index === i)) ? " grayscale" : ""}`} /> : <img src={g} alt="" className={`w-16 h-16 rounded-md object-contain${editing.maintenance || (editing.options_enabled && !editing.deliveries.some(d => !d.delivered_at && d.option_index === i)) ? " grayscale" : ""}`}/>}
+                    {isVideo(g) ? <video src={g} muted preload="metadata" className={`w-16 h-16 rounded-md object-contain${editing.maintenance || (editing.options_enabled && !deliveriesForMode(editing.deliveries, editing.delivery_mode).some(d => !d.delivered_at && d.option_index === i)) ? " grayscale" : ""}`} /> : <img src={g} alt="" className={`w-16 h-16 rounded-md object-contain${editing.maintenance || (editing.options_enabled && !deliveriesForMode(editing.deliveries, editing.delivery_mode).some(d => !d.delivered_at && d.option_index === i)) ? " grayscale" : ""}`}/>}
                     {editing.maintenance && <span className="absolute inset-0 grid place-items-center bg-background/70 text-[8px] font-semibold pointer-events-none">Manutenção</span>}
                     <button onClick={() => {
                       if (editing.options_enabled && editing.deliveries.some(d => d.option_index != null && d.option_index >= i)) {
@@ -950,7 +962,7 @@ const Admin = () => {
                 Entrega automática por opção/imagem
               </label>
               {editing.options_enabled && productMedia(editing).map((m, o) => {
-                const left = editing.deliveries.filter(d => !d.delivered_at && (d.option_index ?? 0) === o).length;
+                const left = deliveriesForMode(editing.deliveries, editing.delivery_mode).filter(d => !d.delivered_at && (d.option_index ?? 0) === o).length;
                 return (
                   <div key={o} className="grid grid-cols-[4rem_minmax(0,1fr)] gap-3 border-b border-border pb-3">
                     <div className="relative size-16 bg-muted overflow-hidden rounded-md">
@@ -960,7 +972,7 @@ const Admin = () => {
                     <div className="min-w-0 space-y-2">
                       <input aria-label={`Nome da opção ${o + 1}`} maxLength={80} placeholder={`Opção ${o + 1}`} value={editing.option_names[o] ?? ""} onChange={e => { const next = [...editing.option_names]; next[o] = e.target.value; setEditing({ ...editing, option_names: next }); }} className="w-full p-2 rounded-md bg-background border border-border text-sm"/>
                       <input aria-label={`Preço da opção ${o + 1}`} type="number" min="0" placeholder="Preço MZN" value={editing.option_prices[o] ?? ""} onChange={e => { const next = [...editing.option_prices]; next[o] = e.target.value; setEditing({ ...editing, option_prices: next }); }} className="w-full p-2 rounded-md bg-background border border-border text-sm"/>
-                      <Button type="button" variant={deliveryOption === o ? "secondary" : "ghost"} size="sm" className="w-full text-xs" onClick={() => setDeliveryOption(o)}>Entregas · {left} disponíveis</Button>
+                      <Button type="button" variant={deliveryOption === o ? "secondary" : "ghost"} size="sm" className="w-full text-xs" onClick={() => setDeliveryOption(o)}>{editing.delivery_mode === "universal" ? (left ? "Universal configurada" : "Configurar universal") : `Entregas · ${left} disponíveis`}</Button>
                     </div>
                   </div>
                 );
@@ -985,7 +997,7 @@ const Admin = () => {
               { k: "promo_price", label: "Preço promocional (opcional)", placeholder: "999", type: "number" },
               { k: "promo_ends_at", label: "Fim da promoção", type: "datetime-local" },
               { k: "seller_whatsapp", label: "WhatsApp do vendedor (ex: +258841234567)", placeholder: "+258841234567" },
-            ].filter(f => !editing.options_enabled || !["price", "stock", "promo_price", "promo_ends_at"].includes(f.k)).map((f: any) => (
+            ].filter(f => !editing.options_enabled || !["price", "promo_price", "promo_ends_at", ...(editing.delivery_mode === "individual" ? ["stock"] : [])].includes(f.k)).map((f: any) => (
               <div key={f.k} className="space-y-1">
                 <label className="text-xs font-medium">{f.label}</label>
                 {f.textarea ? (
@@ -1004,18 +1016,28 @@ const Admin = () => {
 
             <section className="space-y-3 border-t border-border pt-4">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-display font-semibold">Conteúdo depois do pagamento · Full Entregas</h3>
-                <Button type="button" size="sm" variant="outline" disabled={editing.options_enabled && !editing.gallery.length} onClick={() => setEditing({ ...editing, deliveries: [...editing.deliveries, blankDelivery(editing.options_enabled ? deliveryOption : null)] })}><Plus size={16} className="mr-1"/> Adicionar</Button>
+                <h3 className="font-display font-semibold">Conteúdo depois do pagamento</h3>
+                <Button type="button" size="sm" variant="outline" disabled={editing.options_enabled && !editing.gallery.length || !canAddDelivery(editing.deliveries, editing.delivery_mode, editing.options_enabled ? deliveryOption : null)} onClick={() => setEditing({ ...editing, deliveries: [...editing.deliveries, blankDelivery(editing.options_enabled ? deliveryOption : null, editing.delivery_mode === "universal")] })}><Plus size={16} className="mr-1"/> Adicionar</Button>
               </div>
+              <label className="block space-y-1 text-sm font-medium">Tipo de entrega
+                <Select value={editing.delivery_mode} onValueChange={value => setEditing({ ...editing, delivery_mode: value as DeliveryMode })}>
+                  <SelectTrigger aria-label="Tipo de entrega"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="individual">Full Entregas · conteúdo diferente</SelectItem>
+                    <SelectItem value="universal">Entrega universal · mesmo conteúdo</SelectItem>
+                  </SelectContent>
+                </Select>
+              </label>
+              <p className="text-xs text-muted-foreground">{editing.delivery_mode === "universal" ? "Adicione apenas uma entrega por produto ou opção. O mesmo conteúdo é enviado a todos os compradores, sem ser consumido. A quantidade disponível continua a limitar as vendas." : "Cada compra recebe um conteúdo diferente, pela ordem das entregas disponíveis."} Alterar o tipo não apaga os conteúdos do outro modo nem as cópias já recebidas.</p>
               {editing.options_enabled && <label className="block space-y-1 text-sm font-medium">Entregas para
                 <Select value={String(deliveryOption)} onValueChange={value => setDeliveryOption(Number(value))}>
                   <SelectTrigger aria-label="Selecionar opção das entregas"><SelectValue placeholder="Escolher opção"/></SelectTrigger>
                   <SelectContent>{productMedia(editing).map((_, o) => <SelectItem key={o} value={String(o)}>{optionName(editing.option_names, o)}</SelectItem>)}</SelectContent>
                 </Select>
               </label>}
-              {editing.deliveries.map((d, i) => ({ d, i })).filter(({ d }) => !editing.options_enabled || d.option_index === deliveryOption).sort((a, b) => Number(!!a.d.delivered_at) - Number(!!b.d.delivered_at)).map(({ d, i }) => (
+              {editing.deliveries.map((d, i) => ({ d, i })).filter(({ d }) => !!d.is_universal === (editing.delivery_mode === "universal") && (!editing.options_enabled || d.option_index === deliveryOption)).sort((a, b) => Number(!!a.d.delivered_at) - Number(!!b.d.delivered_at)).map(({ d, i }) => (
                 <div key={d.delivery_order || `new-${i}`} className={`border-b border-border pb-3 space-y-2 ${d.delivered_at ? "opacity-70" : ""}`}>
-                  <div className="flex justify-between items-center text-sm font-medium"><span>Entrega {i + 1} {d.delivered_at ? <span className="ml-1 inline-flex items-center rounded-full bg-primary/15 text-primary px-2 py-0.5 text-xs font-semibold">Entregue ✔️</span> : "· disponível"}</span>
+                  <div className="flex justify-between items-center text-sm font-medium"><span>{d.is_universal ? "Entrega universal" : `Entrega ${i + 1}`} {d.delivered_at ? <span className="ml-1 inline-flex items-center rounded-full bg-primary/15 text-primary px-2 py-0.5 text-xs font-semibold">Entregue ✔️</span> : "· disponível"}</span>
                     {<Button type="button" size="icon" variant="ghost" aria-label={`Remover entrega ${i + 1}`} onClick={() => removeDelivery(i)}><Trash2 size={15}/></Button>}
                   </div>
                   {editing.options_enabled && <p className="text-xs text-muted-foreground">{optionName(editing.option_names, d.option_index ?? 0)}</p>}

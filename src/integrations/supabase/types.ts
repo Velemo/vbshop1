@@ -409,6 +409,7 @@ export type Database = {
           delivered_at: string | null
           delivered_to: string | null
           delivery_order: number
+          is_universal: boolean
           media_url: string | null
           option_index: number | null
           order_key: string
@@ -423,6 +424,7 @@ export type Database = {
           delivered_at?: string | null
           delivered_to?: string | null
           delivery_order?: never
+          is_universal?: boolean
           media_url?: string | null
           option_index?: number | null
           order_key?: string
@@ -436,6 +438,7 @@ export type Database = {
           delivered_at?: string | null
           delivered_to?: string | null
           delivery_order?: never
+          is_universal?: boolean
           media_url?: string | null
           option_index?: number | null
           order_key?: string
@@ -530,6 +533,7 @@ export type Database = {
           buyer_question: string | null
           category: string
           created_at: string
+          delivery_mode: string
           description: string
           featured_rank: number | null
           gallery: NonNullable<Json>
@@ -556,6 +560,7 @@ export type Database = {
           buyer_question?: string | null
           category?: string
           created_at?: string
+          delivery_mode?: string
           description?: string
           featured_rank?: number | null
           gallery?: NonNullable<Json>
@@ -581,6 +586,7 @@ export type Database = {
           buyer_question?: string | null
           category?: string
           created_at?: string
+          delivery_mode?: string
           description?: string
           featured_rank?: number | null
           gallery?: NonNullable<Json>
@@ -1397,6 +1403,17 @@ export type Database = {
         }[]
       }
       admin_save_product_content: {
+        Args: {
+          _link?: string
+          _media?: string
+          _option?: number
+          _order_key: string
+          _product_id: string
+          _text: string
+        }
+        Returns: number
+      }
+      admin_save_universal_content: {
         Args: {
           _link?: string
           _media?: string

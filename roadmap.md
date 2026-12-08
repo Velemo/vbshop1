@@ -29,3 +29,7 @@
 - [x] Permitir ao ADM ocultar a quantidade de stock; disponibilidade sem números verificada na página móvel do produto.
 - [ ] Validar uma notificação real de notícia e um giro real com som; bloqueado para não enviar alertas de teste nem consumir bilhetes.
 - [ ] Verificar compra e confirmação final de uma entrega real; bloqueado para não gastar saldo nem concluir pedidos existentes sem autorização.
+
+## Entregas universais e saída da conta
+- [ ] Escolha ADM entre Full Entregas e entrega universal, com conteúdo privado reutilizável e cópias únicas por compra.
+- [ ] Confirmação antes de sair nas Definições; verificar cancelar e confirmar.
