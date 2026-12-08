@@ -31,5 +31,6 @@
 - [ ] Verificar compra e confirmação final de uma entrega real; bloqueado para não gastar saldo nem concluir pedidos existentes sem autorização.
 
 ## Entregas universais e saída da conta
-- [ ] Escolha ADM entre Full Entregas e entrega universal, com conteúdo privado reutilizável e cópias únicas por compra.
-- [ ] Confirmação antes de sair nas Definições; verificar cancelar e confirmar.
+- [x] Escolha ADM entre Full Entregas e entrega universal; formulário móvel e troca de modos verificados sem guardar produtos nem realizar compras.
+- [x] Confirmação antes de sair nas Definições; cancelar e confirmar verificados no telemóvel e em três testes automatizados.
+- [ ] Verificar uma compra real com entrega universal; aguarda autorização para criar atividade financeira de teste.

@@ -18,22 +18,22 @@ describe("Confirmação de saída", () => {
   it("abrir e cancelar não termina a sessão", async () => {
     open();
     expect(signOut).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Cancelar$/ }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(signOut).not.toHaveBeenCalled();
   });
   it("só termina a sessão depois da confirmação", async () => {
     open();
-    fireEvent.click(screen.getByRole("button", { name: "Sim, sair", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Sim, sair$/ }));
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
   });
   it("mantém a confirmação aberta se falhar a saída", async () => {
     signOut.mockRejectedValue(new Error("Falha de ligação"));
     open();
-    fireEvent.click(screen.getByRole("button", { name: "Sim, sair", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Sim, sair$/ }));
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Sim, sair", exact: true })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Sim, sair$/ })).toBeEnabled());
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
   });
 });
