@@ -3,22 +3,23 @@ import { Heart } from "lucide-react";
 import { Product, activePrice, formatMt, applyVipDiscount } from "@/lib/product";
 import { useIsVip } from "@/hooks/useIsVip";
 import { isVideo } from "@/lib/media";
-import { displayedProductPrice } from "@/lib/product-options";
+import { displayedProductPrice, productOutOfStock } from "@/lib/product-options";
 
 type Props = {
   product: Product;
+  optionStock?: Record<number, number>;
   inWishlist?: boolean;
   onToggleWishlist?: () => void;
 };
 
-const ProductCard = ({ product, inWishlist, onToggleWishlist }: Props) => {
+const ProductCard = ({ product, optionStock, inWishlist, onToggleWishlist }: Props) => {
   const { price, promo, original } = activePrice(displayedProductPrice(product));
   const isVip = useIsVip();
   const vipOn = isVip && !!product.vip_discount;
   const vb = Math.round(price / 85 * 100) / 100;
   const vipVb = applyVipDiscount(vb, isVip, product.vip_discount);
   const maint = !!product.maintenance;
-  const gray = maint || (!product.options_enabled && product.stock < 1) ? " grayscale" : "";
+  const gray = maint || productOutOfStock(product, optionStock) ? " grayscale" : "";
   const vipMt = Math.round(price * 0.7);
   return (
     <div className="group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all">

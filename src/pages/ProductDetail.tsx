@@ -42,11 +42,12 @@ const ProductDetail = () => {
   const [submitting, setSubmitting] = useState(false);
   const [purchasing, setPurchasing] = useState(false);
   const [isVip, setIsVip] = useState(false);
-  const [optionStock, setOptionStock] = useState<Record<number, number>>({});
+  const [optionStock, setOptionStock] = useState<Record<number, number> | undefined>();
   const { balance, refresh } = useWallet();
 
   const load = async () => {
     if (!id) return;
+    setOptionStock(undefined);
     const { data } = await supabase.from("products").select("*").eq("id", id).maybeSingle();
     if (!data) return;
     const p = data as Product;
@@ -83,7 +84,7 @@ const ProductDetail = () => {
   const optionsEnabled = !!(product as any).options_enabled;
   const optionPrices: number[] = Array.isArray((product as any).option_prices) ? (product as any).option_prices.map(Number) : [];
   const selectedOption = optionsEnabled && activeMediaIndex > 0 ? activeMediaIndex - 1 : null;
-  const optionLeft = selectedOption != null ? optionStock[selectedOption] || 0 : 0;
+  const optionLeft = selectedOption != null ? optionStock?.[selectedOption] || 0 : 0;
   const base = activePrice(product);
   const price = selectedOption != null ? optionPrices[selectedOption] ?? 0 : base.price;
   const promo = selectedOption != null ? false : base.promo;
@@ -95,7 +96,7 @@ const ProductDetail = () => {
   const maint = !!product.maintenance;
   const hideStock = !!product.hide_stock;
   const soldOut = optionsEnabled ? selectedOption !== null && optionLeft < 1 : product.stock < 1;
-  const grayscale = mediaUnavailable(maint, optionsEnabled, selectedOption, product.stock, optionStock);
+  const grayscale = mediaUnavailable(maint, optionsEnabled, selectedOption, product.stock, optionStock, product.gallery);
   const coverSelected = optionsEnabled && selectedOption === null;
   const avgRating = reviews.length ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : 0;
 
@@ -180,7 +181,7 @@ const ProductDetail = () => {
                   <Button key={i} variant="ghost" onClick={() => { setActiveImg(img); setActiveMediaIndex(i); }} aria-label={optionsEnabled ? option === null ? "Ver capa" : `Ver ${optionName(product.option_names, option)}` : `Ver imagem ${i + 1}`} aria-pressed={activeMediaIndex === i}
                     className="shrink-0 w-20 h-auto p-0 flex-col gap-1 justify-start whitespace-normal">
                     <span className={`relative block size-20 rounded-md overflow-hidden border-2 bg-muted ${activeMediaIndex === i ? "border-primary" : "border-transparent"}`}>
-                      {isVideo(img) ? <video src={img} muted preload="metadata" className={`size-full object-contain${mediaUnavailable(maint, optionsEnabled, option, product.stock, optionStock) ? " grayscale" : ""}`} /> : <img src={img} alt="" loading="lazy" className={`size-full object-contain${mediaUnavailable(maint, optionsEnabled, option, product.stock, optionStock) ? " grayscale" : ""}`}/>}
+                      {isVideo(img) ? <video src={img} muted preload="metadata" className={`size-full object-contain${mediaUnavailable(maint, optionsEnabled, option, product.stock, optionStock, product.gallery) ? " grayscale" : ""}`} /> : <img src={img} alt="" loading="lazy" className={`size-full object-contain${mediaUnavailable(maint, optionsEnabled, option, product.stock, optionStock, product.gallery) ? " grayscale" : ""}`}/>} 
                       {maint && <span className="absolute inset-0 grid place-items-center bg-background/70 text-[9px] font-semibold">Manutenção</span>}
                     </span>
                     {optionsEnabled && <span className="w-full text-xs leading-tight break-words">{option === null ? "Capa" : optionName(product.option_names, option)}</span>}

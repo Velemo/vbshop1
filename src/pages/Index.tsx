@@ -7,12 +7,15 @@ import ProductCard from "@/components/ProductCard";
 import { Product } from "@/lib/product";
 import { toast } from "sonner";
 import AnnouncementHero from "@/components/AnnouncementHero";
+import { sortHomeProducts } from "@/lib/product-options";
 
 
 const Index = () => {
   const { session, isAdmin } = useAuth();
   const navigate = useNavigate();
   const [products, setProducts] = useState<Product[]>([]);
+  const [homeOrderedProducts, setHomeOrderedProducts] = useState<Product[]>([]);
+  const [optionStocks, setOptionStocks] = useState<Record<string, Record<number, number>>>({});
   const [wishlist, setWishlist] = useState<Set<string>>(new Set());
   const [q, setQ] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Todos");
@@ -20,17 +23,32 @@ const Index = () => {
   const categories = ["Todos", "MODs", "Jogos", "Eletrónicos", "Pro Digital", "Mais"];
 
   useEffect(() => {
-    supabase.from("products").select("*")
-      .then(({ data }) => {
-        const shuffled = [...((data as Product[]) || [])];
-        for (let i = shuffled.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-        }
-        const featured = shuffled.filter((p: any) => p.featured_rank).sort((a: any, b: any) => a.featured_rank - b.featured_rank);
-        setProducts([...featured, ...shuffled.filter((p: any) => !p.featured_rank)]);
+    const loadProducts = async () => {
+      const { data } = await supabase.from("products").select("*");
+      const fetched = (data as Product[]) || [];
+      const shuffled = [...fetched];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      const featured = shuffled.filter(p => p.featured_rank != null).sort((a, b) => a.featured_rank! - b.featured_rank!);
+      const ordered = [...featured, ...shuffled.filter(p => p.featured_rank == null)];
+      setProducts(ordered);
+
+      const optionProducts = fetched.filter(product => product.options_enabled);
+      const stockEntries = await Promise.all(optionProducts.map(async product => {
+        const { data: stockData, error } = await (supabase as any).rpc("product_option_stock", { _product_id: product.id });
+        if (error) return [product.id, undefined] as const;
+        const stock: Record<number, number> = {};
+        (stockData || []).forEach((row: any) => { stock[Number(row.option_index)] = Number(row.available); });
+        return [product.id, stock] as const;
+      }));
+      const stocks = Object.fromEntries(stockEntries.filter((entry): entry is readonly [string, Record<number, number>] => entry[1] !== undefined));
+      setOptionStocks(stocks);
+      setHomeOrderedProducts(sortHomeProducts(ordered, stocks));
         setLoading(false);
-      });
+    };
+    void loadProducts();
   }, []);
 
   useEffect(() => {
@@ -41,11 +59,12 @@ const Index = () => {
 
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return products.filter(p =>
+    const source = selectedCategory === "Todos" ? homeOrderedProducts : products;
+    return source.filter(p =>
       (selectedCategory === "Todos" || (p as any).category === selectedCategory || (!(p as any).category && selectedCategory === "Mais")) &&
       (!s || p.name.toLowerCase().includes(s) || p.description.toLowerCase().includes(s))
     );
-  }, [products, q, selectedCategory]);
+  }, [products, homeOrderedProducts, q, selectedCategory]);
 
   const toggleWishlist = async (productId: string) => {
     if (!session) { toast.error("Entre para favoritar"); navigate("/auth"); return; }
@@ -104,6 +123,7 @@ const Index = () => {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
             {filtered.map(p => (
               <ProductCard key={p.id} product={p}
+                optionStock={optionStocks[p.id]}
                 inWishlist={wishlist.has(p.id)}
                 onToggleWishlist={() => toggleWishlist(p.id)} />
             ))}
